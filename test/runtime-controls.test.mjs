@@ -145,6 +145,8 @@ for (const [label, settings, expected] of [
   ['insecure opt-in typo', { OC_URL: 'http://example.com/v1', OC_ALLOW_INSECURE_HTTP: 'TRUE' }, /must use HTTPS/],
   ...['0', '-1', '1.5', 'NaN', 'Infinity', '2147483648', ' 100', ''].map(value =>
     [`invalid timeout ${JSON.stringify(value)}`, { OC_MCP_TIMEOUT_MS: value }, /integer from 1/]),
+  ...['TRUE', 'True', '1', 'yes', 'on', ' true'].map(value =>
+    [`OC_MCP_READONLY=${JSON.stringify(value)}, which would leave oc_sql writable`, { OC_MCP_READONLY: value }, /OC_MCP_READONLY must be exactly true or false/]),
 ]) {
   test(`startup rejects ${label} before HTTP without exposing secrets`, { timeout }, async t => {
     const http = await fixture(t);

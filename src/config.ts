@@ -28,7 +28,19 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
   if (!/^[1-9]\d*$/.test(rawTimeout) || !Number.isSafeInteger(timeoutMs) || timeoutMs > 2147483647) {
     throw new Error('OC_MCP_TIMEOUT_MS must be an integer from 1 to 2147483647');
   }
-  return { url, token, timeoutMs, sqlReadOnly: env.OC_MCP_READONLY === 'true' };
+  return { url, token, timeoutMs, sqlReadOnly: readReadOnly(env) };
+}
+
+/**
+ * A value such as `1` or `TRUE` used to leave oc_sql able to write without saying
+ * so. Startup fails instead, so nobody runs a writing tool they asked to be read-only.
+ */
+function readReadOnly(env: NodeJS.ProcessEnv): boolean {
+  const value = env.OC_MCP_READONLY ?? '';
+  if (value !== '' && value !== 'true' && value !== 'false') {
+    throw new Error('OC_MCP_READONLY must be exactly true or false; true makes oc_sql read-only');
+  }
+  return value === 'true';
 }
 
 function readToken(env: NodeJS.ProcessEnv): string {

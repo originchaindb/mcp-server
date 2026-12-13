@@ -100,6 +100,11 @@ for (const sql of [
   'SELECT v FROM fixture_only FOR UPDATE', 'SELECT writes_rows()', 'SELECT other.count(v) FROM fixture_only',
   '/* note */ SELECT 1', 'SELECT 1 -- note', 'SELECT "f"(1)', 'SELECT $$x$$', "SELECT v FROM a WHERE note = 'delete'",
   'SeLeCt(42) AS value',
+  // Characters the database reads as a space, and JavaScript's \s does not, between a name and "(".
+  "SELECT nextval\u0085('s') AS n", "SELECT setval\u0085 ('s', 1) AS n", "SELECT nextval \u0085('s') AS n",
+  "SELECT nextval\u200b('s') AS n", 'SELECT 1\u0000', 'SELECT\u0085 1',
+  // Letters that become ASCII ones in upper case, and the backtick some dialects quote names with.
+  'SELECT * \u0131nto fixture_copy FROM fixture_only', 'SELECT \u0131n\u017fert FROM fixture_only', 'SELECT `nextval`(1)',
 ]) {
   test(`read-only mode refuses ${JSON.stringify(sql)}, which may write, before HTTP`, { timeout: 60000 }, async t => {
     const { client, requests } = await connect(t, true);
@@ -110,6 +115,15 @@ for (const sql of [
     assert.deepEqual(requests, []);
   });
 }
+
+test('read-only mode still forwards names and values written in other scripts', { timeout: 60000 }, async t => {
+  // Control for the refusals above: non-ASCII text alone is not a reason to refuse.
+  const { client, requests } = await connect(t, true);
+  const args = { sql: "SELECT pr\u00e9nom,\r\n\tcount(*) FROM clients WHERE ville IN ('Z\u00fcrich', '\u6771\u4eac') GROUP BY pr\u00e9nom" };
+  const result = await client.callTool({ name: 'oc_sql', arguments: args });
+  assert.notEqual(result.isError, true, result.content[0].text);
+  assert.deepEqual(requests, [{ method: 'POST', path: `${ADDRESS_PATH}/sql`, body: args }]);
+});
 
 test('read-only mode refuses a write word in the text and forwards the same read with the value in params', { timeout: 60000 }, async t => {
   // Control for the refusals above: the value refused inside the text passes as a parameter.

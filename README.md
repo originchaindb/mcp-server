@@ -38,11 +38,11 @@ Use Node.js 20 or later. The server is published on npm as
 
 ### One-click install
 
-[![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=originchaindb&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyItLXllcyIsIi0tcGFja2FnZSIsIkBvcmlnaW5jaGFpbi1kYi9tY3Atc2VydmVyQDAuNC4wIiwib3JpZ2luY2hhaW4tbWNwIl0sImVudiI6eyJPQ19VUkwiOiIke2VudjpPQ19VUkx9IiwiT0NfVE9LRU4iOiIke2VudjpPQ19UT0tFTn0ifX0%3D)
-[![Add to VS Code](https://img.shields.io/badge/VS_Code-Add_to_VS_Code-0098FF?logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522originchaindb%2522%252C%2522type%2522%253A%2522stdio%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522--yes%2522%252C%2522--package%2522%252C%2522%2540originchain-db%252Fmcp-server%25400.4.0%2522%252C%2522originchain-mcp%2522%255D%252C%2522env%2522%253A%257B%2522OC_URL%2522%253A%2522%2524%257Binput%253Aoc_url%257D%2522%252C%2522OC_TOKEN%2522%253A%2522%2524%257Binput%253Aoc_token%257D%2522%257D%252C%2522inputs%2522%253A%255B%257B%2522type%2522%253A%2522promptString%2522%252C%2522id%2522%253A%2522oc_url%2522%252C%2522description%2522%253A%2522OC_URL%253A%2520the%2520database%2520address%252C%2520copied%2520from%2520Connect%2522%257D%252C%257B%2522type%2522%253A%2522promptString%2522%252C%2522id%2522%253A%2522oc_token%2522%252C%2522description%2522%253A%2522OC_TOKEN%253A%2520an%2520access%2520token%2520from%2520Access%2520tokens%2522%252C%2522password%2522%253Atrue%257D%255D%257D)
+[![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=originchaindb&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyItLXllcyIsIi0tcGFja2FnZSIsIkBvcmlnaW5jaGFpbi1kYi9tY3Atc2VydmVyQDAuNC4xIiwib3JpZ2luY2hhaW4tbWNwIl0sImVudiI6eyJPQ19VUkwiOiIke2VudjpPQ19VUkx9IiwiT0NfVE9LRU4iOiIke2VudjpPQ19UT0tFTn0ifX0%3D)
+[![Add to VS Code](https://img.shields.io/badge/VS_Code-Add_to_VS_Code-0098FF?logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522originchaindb%2522%252C%2522type%2522%253A%2522stdio%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522--yes%2522%252C%2522--package%2522%252C%2522%2540originchain-db%252Fmcp-server%25400.4.1%2522%252C%2522originchain-mcp%2522%255D%252C%2522env%2522%253A%257B%2522OC_URL%2522%253A%2522%2524%257Binput%253Aoc_url%257D%2522%252C%2522OC_TOKEN%2522%253A%2522%2524%257Binput%253Aoc_token%257D%2522%257D%252C%2522inputs%2522%253A%255B%257B%2522type%2522%253A%2522promptString%2522%252C%2522id%2522%253A%2522oc_url%2522%252C%2522description%2522%253A%2522OC_URL%253A%2520the%2520database%2520address%252C%2520copied%2520from%2520Connect%2522%257D%252C%257B%2522type%2522%253A%2522promptString%2522%252C%2522id%2522%253A%2522oc_token%2522%252C%2522description%2522%253A%2522OC_TOKEN%253A%2520an%2520access%2520token%2520from%2520Access%2520tokens%2522%252C%2522password%2522%253Atrue%257D%255D%257D)
 
 No link or command below contains a token or an address. Each one installs
-version 0.4.0 of the package.
+version 0.4.1 of the package.
 
 - **Cursor** adds the server with `OC_URL` and `OC_TOKEN` set to `${env:OC_URL}`
   and `${env:OC_TOKEN}`, which Cursor reads from the environment it was started
@@ -54,7 +54,7 @@ version 0.4.0 of the package.
 - **Claude Code**: set `OC_URL` and `OC_TOKEN` in your shell, then run:
 
 ```sh
-claude mcp add --env OC_URL="$OC_URL" --env OC_TOKEN="$OC_TOKEN" --transport stdio originchaindb -- npx --yes --package @originchain-db/mcp-server@0.4.0 originchain-mcp
+claude mcp add --env OC_URL="$OC_URL" --env OC_TOKEN="$OC_TOKEN" --transport stdio originchaindb -- npx --yes --package @originchain-db/mcp-server@0.4.1 originchain-mcp
 ```
 
 The shell substitutes both values, and Claude Code keeps them in its own
@@ -66,7 +66,7 @@ instead. Maintainers regenerate these links for a new version with
 ### Any other host
 
 ```sh
-npx --yes --package @originchain-db/mcp-server@0.4.0 originchain-mcp
+npx --yes --package @originchain-db/mcp-server@0.4.1 originchain-mcp
 ```
 
 That command requires the environment variables below and waits for MCP
@@ -82,7 +82,7 @@ Connect, and an access token from Access tokens:
   "mcpServers": {
     "originchaindb": {
       "command": "npx",
-      "args": ["--yes", "--package", "@originchain-db/mcp-server@0.4.0", "originchain-mcp"],
+      "args": ["--yes", "--package", "@originchain-db/mcp-server@0.4.1", "originchain-mcp"],
       "env": {
         "OC_URL": "paste your database's address from Connect",
         "OC_TOKEN": "paste an access token from Access tokens"
@@ -101,7 +101,7 @@ tool execution depend on the host's settings.
 For a preinstalled executable instead of a package download at launch:
 
 ```sh
-npm install --global @originchain-db/mcp-server@0.4.0
+npm install --global @originchain-db/mcp-server@0.4.1
 originchain-mcp
 ```
 
@@ -113,12 +113,15 @@ cd mcp-server
 npm ci
 npm test
 npm pack
-npx --yes --package ./originchain-db-mcp-server-0.4.0.tgz originchain-mcp
+npx --yes --package ./originchain-db-mcp-server-0.4.1.tgz originchain-mcp
 ```
 
 Set your host's command to `originchain-mcp` and omit `args` for that installation.
 
-Version 0.4.0 adds the read-only graph tool `oc_cypher`, tool titles and
+Version 0.4.1 tightens `OC_MCP_READONLY=true`: earlier versions could forward a
+function call such as `nextval(...)` when an unusual control character stood
+before the bracket, and they ignored values such as `1` or `TRUE` without a
+warning. Version 0.4.0 adds the read-only graph tool `oc_cypher`, tool titles and
 annotations, and structured results, and makes `OC_MCP_READONLY=true` refuse
 every SQL statement this server cannot tell only reads (see
 [Permissions and limitations](#permissions-and-limitations)). Version 0.3.0
@@ -133,7 +136,7 @@ refresh its tool list after upgrading.
 | `OC_TOKEN` | Yes | An access token (`oc_pat_...`) from Access tokens, sent unchanged as `Authorization: Bearer <OC_TOKEN>`. |
 | `OC_MCP_TIMEOUT_MS` | No | Deadline in milliseconds for each tool call or resource read, covering the HTTP request, the response-body read and, for a read, the one resend after a `503` with `Retry-After`. Default `60000`; integer range `1`–`2147483647`. |
 | `OC_ALLOW_INSECURE_HTTP` | No | Exactly `true` permits a non-loopback HTTP address. Otherwise HTTPS is required except for `localhost`, `127.0.0.1` and `[::1]`. |
-| `OC_MCP_READONLY` | No | Exactly `true` makes `oc_sql` read-only: it forwards only a single plain `SELECT` that this server can tell only reads. It changes only `oc_sql`; see [Permissions and limitations](#permissions-and-limitations). |
+| `OC_MCP_READONLY` | No | Exactly `true` makes `oc_sql` read-only: it forwards only a single plain `SELECT` that this server can tell only reads. It changes only `oc_sql`; see [Permissions and limitations](#permissions-and-limitations). `false` or empty leaves it off; any other value, such as `1` or `TRUE`, stops the server from starting. |
 
 An access token reaches data only once its owner has a database identity on
 that database; until then every request returns 401 `unknown token`. Set the
@@ -305,9 +308,9 @@ statement that passes the conservative check this server also uses to decide
 whether a statement may be resent (see
 [Deadlines and cancellation](#deadlines-and-cancellation)): a single plain
 `SELECT` with no second statement, comment, quoted identifier or dollar quote,
-none of the words `INTO`, `FOR`, `WITH`, `INSERT`, `UPDATE`, `DELETE` or `MERGE`
-anywhere in its text, and no function outside a short list of built-in
-read-only functions. Put values in `params`, which the check does not read.
+no control character other than tab and newline, none of the words `INTO`,
+`FOR`, `WITH`, `INSERT`, `UPDATE`, `DELETE` or `MERGE` anywhere in its text, and
+no function outside a short list of built-in read-only functions. Put values in `params`, which the check does not read.
 Everything else is refused before any request, including reads the check cannot
 tell from writes, such as a `WITH` query or a quoted column name. Before 0.4.0
 this setting checked only the `SELECT` prefix and forwarded, for example,

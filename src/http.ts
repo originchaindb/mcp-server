@@ -62,21 +62,28 @@ const READ_ONLY_CALLS = new Set([
  * `SELECT`, and false whenever it cannot tell. All of these must hold:
  * - the statement starts with `SELECT` and is the only one (one trailing `;` at most);
  * - it has no comment, quoted identifier or dollar quote (`$1`, `$2`, ... parameters are fine);
+ * - it has no control character but tab and newline: the database reads some of them, such as
+ *   U+0085, as a space, and JavaScript's `\s` does not;
  * - the words `INTO` (creates a table), `FOR` (row locks), `WITH`, `INSERT`,
  *   `UPDATE`, `DELETE` and `MERGE` appear nowhere in it;
- * - every name directly before "(" is in READ_ONLY_CALLS and is not schema-qualified.
+ * - every name directly before "(" is in READ_ONLY_CALLS and is not schema-qualified,
+ *   and no other non-ASCII character stands there.
+ * Words and names are compared the way the database folds them, so a letter that becomes
+ * an ASCII one in upper case (dotless i, long s) does not hide a word.
  * Words are matched anywhere in the text, string literals included, so a literal
  * can only make a statement count as a possible write, never as a read. The text
  * cannot show a write hidden behind a view, an operator or a cast; a 503 whose
  * body says the request was applied is therefore not resent either.
  */
 export function isReadOnlySql(sql: string): boolean {
-  const text = sql.replace(/;\s*$/, '').replace(/\$\d+/g, ' ');
+  if (/[^\P{Cc}\t\n\r]/u.test(sql)) return false;
+  const text = sql.toUpperCase().toLowerCase().replace(/;\s*$/, '').replace(/\$\d+/g, ' ');
   if (!/^\s*select\s/i.test(text)) return false;
-  if (/[;"$]|--|\/\*/.test(text)) return false;
+  if (/[;"`$]|--|\/\*/.test(text)) return false;
   if (/\b(into|for|with|insert|update|delete|merge)\b/i.test(text)) return false;
+  if (/[^\x00-\x7f\p{L}\p{N}]\s*\(/u.test(text)) return false;
   for (const call of text.matchAll(/(\.\s*)?([\p{L}\p{N}_]+)\s*\(/gu)) {
-    if (call[1] || !READ_ONLY_CALLS.has(call[2].toLowerCase())) return false;
+    if (call[1] || !READ_ONLY_CALLS.has(call[2])) return false;
   }
   return true;
 }

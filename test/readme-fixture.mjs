@@ -23,7 +23,7 @@ const sqlParamsExample = toolCalls.find(call => call.name === 'oc_sql' && call.a
 const ftsExample = toolCalls.find(call => call.name === 'oc_fts_search');
 const graphExample = toolCalls.find(call => call.name === 'oc_cypher');
 assert.ok(sqlExample && sqlParamsExample, 'a SQL example with and one without params');
-const VERSION = '0.4.0';
+const VERSION = '0.4.1';
 // The README installs the published package; the packed variant runs that same command against the packed archive.
 const PACKAGE_SPEC = `@originchain-db/mcp-server@${VERSION}`;
 assert.deepEqual(config.args, ['--yes', '--package', PACKAGE_SPEC, 'originchain-mcp']);
