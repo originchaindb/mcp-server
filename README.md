@@ -3,15 +3,24 @@
 Connect an MCP host to an OriginChainDB database through five tools: SQL,
 read-only graph queries, vector search, full-text search, and schema discovery.
 The host starts this Node.js process and communicates over stdin/stdout. The
-process sends HTTPS requests to your database's address with your access token;
-it does not start an HTTP MCP server.
+process sends HTTPS requests to your database's address using the credential you supply.
+
+### Choose a local credential
+
+Copy the complete address from Connect into `OC_URL`. On Free and Shared, set
+`OC_TOKEN` to the database key from Connect. A key can allow more than reads.
+Use a sample database when evaluating an AI client. On Dedicated, prefer a
+scoped access token for a database identity with only the access you need.
+For hosted sign-in on Dedicated, see the [MCP guide](https://originchaindb.com/docs/integrations/mcp/).
+
+For the Dedicated access token path, follow these instructions.
 
 <!-- connect:begin -->
 <!-- TODO(connect.v1.json): generate this block from the connect contract's "answer" once the contract is published; until then it is copied verbatim. -->
 Connect over HTTPS with two values: OC_URL (your database's address, from Connect) and OC_TOKEN (an access token from Access tokens). Send Authorization: Bearer $OC_TOKEN to $OC_URL/sql.
 <!-- connect:end -->
 
-This server needs exactly those two values and makes those requests for you.
+The local server uses those same two variables on every plan. Ask your client to list your tables and approve `oc_list_schemas`. An empty database can return an empty list.
 
 See the [SDK support matrix](https://github.com/originchaindb/.github/blob/main/SDK-SUPPORT.md) for the current source version, earlier
 preview and tested scope. Graph queries go through `oc_cypher`, which only
@@ -75,7 +84,7 @@ download the package and its dependencies.
 
 For a host whose configuration accepts an `mcpServers` object, add an entry like
 this. Replace the two values with your database's address, copied from
-Connect, and an access token from Access tokens:
+Connect, and the credential for your configuration described above.
 
 ```json
 {
@@ -85,7 +94,7 @@ Connect, and an access token from Access tokens:
       "args": ["--yes", "--package", "@originchain-db/mcp-server@0.4.0", "originchain-mcp"],
       "env": {
         "OC_URL": "paste your database's address from Connect",
-        "OC_TOKEN": "paste an access token from Access tokens"
+        "OC_TOKEN": "database-key-or-scoped-access-token"
       }
     }
   }
@@ -130,12 +139,12 @@ refresh its tool list after upgrading.
 | Variable | Required | Value |
 | --- | --- | --- |
 | `OC_URL` | Yes | Your database's address, copied from Connect. Use it exactly as shown: the server appends each tool's path, such as `/sql`, and never builds, edits or parses the address. A trailing slash is ignored. |
-| `OC_TOKEN` | Yes | An access token (`oc_pat_...`) from Access tokens, sent unchanged as `Authorization: Bearer <OC_TOKEN>`. |
+| `OC_TOKEN` | Yes | The database key for Free or Shared, or an eligible access token on Dedicated, sent unchanged as `Authorization: Bearer <OC_TOKEN>`. |
 | `OC_MCP_TIMEOUT_MS` | No | Deadline in milliseconds for each tool call or resource read, covering the HTTP request, the response-body read and, for a read, the one resend after a `503` with `Retry-After`. Default `60000`; integer range `1`–`2147483647`. |
 | `OC_ALLOW_INSECURE_HTTP` | No | Exactly `true` permits a non-loopback HTTP address. Otherwise HTTPS is required except for `localhost`, `127.0.0.1` and `[::1]`. |
 | `OC_MCP_READONLY` | No | Exactly `true` makes `oc_sql` read-only: it forwards only a single plain `SELECT` that this server can tell only reads. It changes only `oc_sql`; see [Permissions and limitations](#permissions-and-limitations). |
 
-An access token reaches data only once its owner has a database identity on
+On Dedicated, an access token reaches data only once its owner has a database identity on
 that database; until then every request returns 401 `unknown token`. Set the
 identity up from the token's details, or ask an admin. The token's database
 permissions decide what each tool may read or write. Tokens must be nonempty
@@ -154,8 +163,8 @@ from Connect. Redirect targets never receive the token from this server.
 database-user name and key settings, are no longer read: the server refuses to
 start while any of them is set, even empty or beside `OC_URL`, and its error
 names the replacement, rather than run on settings it ignores. Set `OC_URL` to
-your database's address from Connect, set `OC_TOKEN` to an access token for your
-database identity, and remove the earlier settings.
+your database's address from Connect, set `OC_TOKEN` to the key or token for your
+configuration, and remove the earlier settings.
 
 **Migrating from 0.1.x:** remote plain HTTP requires the explicit
 `OC_ALLOW_INSECURE_HTTP=true` opt-in, and redirected endpoints must be replaced
@@ -355,7 +364,7 @@ operation's outcome before deciding whether to submit it again.
 | Symptom | What to check |
 | --- | --- |
 | Process exits with `FATAL: env var ... is required and missing` | Both `OC_URL` and `OC_TOKEN` must reach the child process; a host may not inherit your terminal environment. With the Cursor link, set both in the environment Cursor starts in. |
-| Startup rejects the address, token, a retired setting or the timeout | Copy `OC_URL` from Connect unchanged, use an access token as `OC_TOKEN`, remove the retired setting the error names, and choose a positive integer deadline. Configuration errors do not print secret values. |
+| Startup rejects the address, token, a retired setting or the timeout | Copy `OC_URL` from Connect unchanged, use the key or token for your plan as `OC_TOKEN`, remove the retired setting the error names, and choose a positive integer deadline. Configuration errors do not print secret values. |
 | Tool reports a refused redirect | Use `OC_URL` exactly as copied from Connect; the server will not follow the redirect. |
 | Tool reports a timeout | Check the database and network, then adjust `OC_MCP_TIMEOUT_MS` if appropriate. A submitted write may already have completed. |
 | Host cannot start `npx` | Install Node.js 20+, check the host's executable path, or configure the installed `originchain-mcp` executable. |
