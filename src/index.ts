@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /** Stdio MCP tools and a schema resource for the OriginChainDB database at OC_URL, over HTTPS with OC_TOKEN. */
 
+import { createReporter } from "./reporter.js";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import {
@@ -51,6 +52,8 @@ const responseObject = (payload: unknown): JsonObject => (isObject(payload) ? pa
 // A list under its own key, when the response is a list; otherwise wrapped the same way.
 const listUnder = (key: string) => (payload: unknown): JsonObject =>
   Array.isArray(payload) ? { [key]: payload } : { value: payload };
+
+const failures = createReporter(process.env.OC_DIAGNOSTIC_GRANT, 'tools');
 
 function asErrorResult(err: unknown) {
   const msg = err instanceof Error ? err.message : String(err);
@@ -385,6 +388,7 @@ const isScalar = (value: unknown) =>
   value === null || ["string", "number", "boolean"].includes(typeof value);
 
 server.setRequestHandler(CallToolRequestSchema, async (req, extra) => {
+  const started = performance.now();
   const { name, arguments: rawArgs } = req.params;
   const args = (rawArgs ?? {}) as Record<string, unknown>;
   try {
@@ -452,6 +456,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req, extra) => {
         throw new Error(`Unknown tool: ${name}`);
     }
   } catch (err) {
+    failures.report(err instanceof HttpStatusError ? err.status : undefined, "tool", performance.now() - started);
     return asErrorResult(err);
   }
 });
@@ -470,19 +475,25 @@ server.setRequestHandler(ListResourcesRequestSchema, async () => ({
 }));
 
 server.setRequestHandler(ReadResourceRequestSchema, async (req, extra) => {
-  if (req.params.uri !== "originchain://schemas") {
-    throw new Error(`Unknown resource: ${req.params.uri}`);
+  const started = performance.now();
+  try {
+    if (req.params.uri !== "originchain://schemas") {
+      throw new Error(`Unknown resource: ${req.params.uri}`);
+    }
+    const schemas = await callListSchemas(extra.signal);
+    return {
+      contents: [
+        {
+          uri: req.params.uri,
+          mimeType: "application/json",
+          text: JSON.stringify(schemas, null, 2),
+        },
+      ],
+    };
+  } catch (error) {
+    failures.report(error instanceof HttpStatusError ? error.status : undefined, "tool", performance.now() - started);
+    throw error;
   }
-  const schemas = await callListSchemas(extra.signal);
-  return {
-    contents: [
-      {
-        uri: req.params.uri,
-        mimeType: "application/json",
-        text: JSON.stringify(schemas, null, 2),
-      },
-    ],
-  };
 });
 
 // ---------------------------------------------------------------------------

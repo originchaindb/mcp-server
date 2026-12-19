@@ -432,3 +432,17 @@ Do not include tokens or private query results.
 ## License
 
 [MIT](LICENSE).
+
+### Temporary support diagnostics
+
+Reporting is off by default. For a support session, provide the dedicated
+tools grant through your secret store as `OC_DIAGNOSTIC_GRANT` in the
+server process for that database. Remove it and restart the process after
+the session. Grants expire within 24 hours. Keep the grant separate from
+the database credential.
+
+On a failed tool or resource call the server can send a random event ID,
+time, client type, elapsed time, HTTP status and a fixed failure category
+with the grant to telemetry.originchain.ai. The reporter never receives
+queries, URLs, error messages or results. It retries a failed transmission
+once using the same ID and skips reports when busy or rate limited.
