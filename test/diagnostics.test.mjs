@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createReporter} from '../dist/reporter.js';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+
+// The packed workflow runs from a clean consumer, without a source build.
+const moduleUrl=process.env.MCP_SERVER_PACKAGE
+  ? pathToFileURL(resolve('node_modules/@originchain-db/mcp-server/dist/reporter.js'))
+  : new URL('../dist/reporter.js',import.meta.url);
+const {createReporter} = await import(moduleUrl);
 
 const grant='ocdiag1_'+'a'.repeat(64);
 test('reports only an opted-in failure and reuses its ID on transport retry',async t=>{
