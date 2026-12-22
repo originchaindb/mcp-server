@@ -1,7 +1,8 @@
 # OriginChainDB MCP server
 
-Connect an MCP host to an OriginChainDB database through five tools: SQL,
-read-only graph queries, vector search, full-text search, and schema discovery.
+Connect an MCP host to an OriginChainDB database through six tools: SQL,
+read-only graph queries, vector search, full-text search, schema discovery, and
+one table's columns and types.
 The host starts this Node.js process and communicates over stdin/stdout. The
 process sends HTTPS requests to your database's address using the credential you supply.
 
@@ -60,6 +61,10 @@ version 0.4.0 of the package.
 - **VS Code** opens the server's install page for you to review. The first time
   it starts the server, it asks for `OC_URL` and, as a hidden password,
   `OC_TOKEN`.
+  In VS Code 1.151, chats that run on the **Copilot** session target do not
+  receive a server that asks for values, or any server in your user settings that
+  contains `${...}`. For those chats, use
+  [the workspace file below](#vs-code-with-the-copilot-session-target).
 - **Claude Code**: set `OC_URL` and `OC_TOKEN` in your shell, then run:
 
 ```sh
@@ -71,6 +76,25 @@ configuration for this server (local scope by default; add `--scope user` to use
 it in every project). In PowerShell, write `$env:OC_URL` and `$env:OC_TOKEN`
 instead. Maintainers regenerate these links for a new version with
 `node scripts/install-links.mjs`.
+
+### VS Code with the Copilot session target
+
+Set `OC_URL` and `OC_TOKEN` in the environment VS Code starts in, and save this as
+`.vscode/mcp.json` in your project. VS Code fills in both values; the file holds
+neither, so it can be committed. If either is unset, the server refuses to start.
+
+```jsonc
+{
+  "servers": {
+    "originchaindb": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["--yes", "--package", "@originchain-db/mcp-server@0.4.0", "originchain-mcp"],
+      "env": { "OC_URL": "${env:OC_URL}", "OC_TOKEN": "${env:OC_TOKEN}" }
+    }
+  }
+}
+```
 
 ### Any other host
 
@@ -182,6 +206,7 @@ Names and types are case-sensitive.
 | Tool | Required arguments | Optional arguments | HTTPS request |
 | --- | --- | --- | --- |
 | `oc_list_schemas` | None (`{}`) | None | `GET $OC_URL/schemas` |
+| `oc_describe_schema` | `schema`: string, `table`: string | None | `GET $OC_URL/schemas`, then `POST $OC_URL/sql` with one fixed `SELECT` on `information_schema.columns` and `params` `[schema, table]`. `default` is sent as `public`, the name the catalog uses for that schema. |
 | `oc_sql` | `sql`: string | `params`: array of values for `$1`, `$2`, ...; each is a string, number, boolean, null, or an array of those | `POST $OC_URL/sql` with `{ "sql": ..., "params": [...] }`; `params` is sent only when given. |
 | `oc_cypher` | `cypher`: string | `params`: object of string, number, boolean or null values for `$name`; `default_schema`: string | `POST $OC_URL/cypher` with `{ "cypher": ..., "params": {...}, "read_only": true }`, plus `default_schema` when given. |
 | `oc_vector_topk` | `table`: string, `vector`: number array | `k`: positive integer (10), `mode`: `"fast"` or `"high_recall"` (`"high_recall"`) | `POST $OC_URL/vector/{table}/topk`; maps `vector` to `query` and sets `dim` to its length. |
@@ -190,8 +215,9 @@ Names and types are case-sensitive.
 The only credential on each request is `Authorization: Bearer <OC_TOKEN>`; no
 other identity header is sent.
 
-Only `oc_sql` uses the documented access path, `$OC_URL/sql`. The graph,
-schema, vector and full-text tools call other paths at the same address with
+Only `oc_sql` uses the documented access path alone, `$OC_URL/sql`. The graph,
+schema, vector and full-text tools, and the first request of
+`oc_describe_schema`, call other paths at the same address with
 the same token; whether every database accepts an access token on those paths
 has not been verified yet.
 
@@ -206,6 +232,7 @@ and to decide when to ask before running it:
 | `oc_vector_topk` | Vector similarity search | `true` | `false` | `true` | `false` |
 | `oc_fts_search` | Full-text search | `true` | `false` | `true` | `false` |
 | `oc_list_schemas` | List schemas | `true` | `false` | `true` | `false` |
+| `oc_describe_schema` | Describe a table | `true` | `false` | `true` | `false` |
 
 Annotations are hints to the host, not permissions: the token's database
 permissions decide what each request may do.
@@ -294,6 +321,7 @@ the shape each tool's `outputSchema` declares:
 | `oc_vector_topk` | `{"hits": [{"id": ..., "score": ...}, ...]}` |
 | `oc_fts_search` | `{"result": ...}`, the search response, whose shape depends on the default search mode. |
 | `oc_list_schemas` | `{"schemas": [...]}` |
+| `oc_describe_schema` | `{"schema": ..., "table": ..., "columns": [{"name": ..., "data_type": ..., "udt_name": ..., "nullable": ...}, ...]}`. The text block is the same object. A table that `oc_list_schemas` does not list is an error: it is missing, is a view, or this token cannot see it. |
 
 A response that does not have that shape, such as text that is not JSON, is
 returned as `{"value": ...}`. Errors carry text only. A `SELECT` through
@@ -368,7 +396,7 @@ the HTTP request; its configured deadline still applies.
 rolled back.** The engine may already have executed it. The only automatic
 retry is one resend of a **read** after HTTP 503 with a `Retry-After` in whole
 seconds, sent only if the wait fits inside the deadline. A read is
-`oc_list_schemas`, `oc_cypher`, `oc_vector_topk`, `oc_fts_search`, the schema
+`oc_list_schemas`, `oc_describe_schema`, `oc_cypher`, `oc_vector_topk`, `oc_fts_search`, the schema
 resource, and an `oc_sql` statement that is a single plain `SELECT`. The
 database can return the same 503 for a write that it has already applied, so an
 `oc_sql` statement is never resent unless it starts with `SELECT`, is the only

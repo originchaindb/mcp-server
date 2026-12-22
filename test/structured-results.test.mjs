@@ -76,7 +76,7 @@ const CALLS = [
 
 test('every tool declares an object outputSchema that compiles', { timeout }, async t => {
   const { tools } = await connect(t);
-  assert.deepEqual(Object.keys(tools).sort(), ['oc_cypher', 'oc_fts_search', 'oc_list_schemas', 'oc_sql', 'oc_vector_topk']);
+  assert.deepEqual(Object.keys(tools).sort(), ['oc_cypher', 'oc_describe_schema', 'oc_fts_search', 'oc_list_schemas', 'oc_sql', 'oc_vector_topk']);
   for (const tool of Object.values(tools)) {
     assert.equal(tool.outputSchema?.type, 'object', tool.name);
     assert.equal(typeof validatorFor(tool.outputSchema), 'function', tool.name);

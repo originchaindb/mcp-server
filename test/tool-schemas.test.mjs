@@ -53,7 +53,7 @@ test('controls: the scan finds an array without items wherever it is', () => {
 for (const readOnly of ['false', 'true']) {
   test(`every array in every tool schema declares items; OC_MCP_READONLY=${readOnly}`, { timeout }, async t => {
     const tools = await listTools(t, { OC_MCP_READONLY: readOnly });
-    assert.ok(tools.length >= 5, 'the tools were listed');
+    assert.ok(tools.length >= 6, 'the tools were listed');
     for (const tool of tools) {
       assert.deepEqual(arraysWithoutItems(tool.inputSchema), [], `${tool.name} inputSchema`);
       assert.deepEqual(arraysWithoutItems(tool.outputSchema), [], `${tool.name} outputSchema`);

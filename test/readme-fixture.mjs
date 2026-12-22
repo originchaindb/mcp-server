@@ -110,10 +110,10 @@ let client;
 try {
   client = start(); await initialize(client); ok('README stdio command and version handshake');
   const tools = await client.request('tools/list');
-  assert.deepEqual(tools.tools.map(t => t.name).sort(), ['oc_cypher','oc_fts_search','oc_list_schemas','oc_sql','oc_vector_topk']);
-  ok('five advertised tool names');
+  assert.deepEqual(tools.tools.map(t => t.name).sort(), ['oc_cypher','oc_describe_schema','oc_fts_search','oc_list_schemas','oc_sql','oc_vector_topk']);
+  ok('six advertised tool names');
   const hints = Object.fromEntries(tools.tools.map(t => [t.name, t.annotations?.readOnlyHint]));
-  assert.deepEqual(hints, {oc_sql:false,oc_cypher:true,oc_fts_search:true,oc_list_schemas:true,oc_vector_topk:true});
+  assert.deepEqual(hints, {oc_sql:false,oc_cypher:true,oc_describe_schema:true,oc_fts_search:true,oc_list_schemas:true,oc_vector_topk:true});
   assert.ok(tools.tools.every(t => t.outputSchema?.type === 'object')); ok('annotations and output schemas advertised');
   let result = await client.request('tools/call', sqlExample);
   assert.deepEqual(textPayload(result).rows, [{ value: 42 }]); checkLast('/sql','POST',{sql:'SELECT 42 AS value'});

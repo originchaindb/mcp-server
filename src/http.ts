@@ -83,19 +83,21 @@ export function isReadOnlySql(sql: string): boolean {
 }
 
 /**
- * At most two HTTP attempts per MCP call. The only retry is one resend of a
+ * At most two HTTP attempts per request. The only retry is one resend of a
  * `read` after a 503 whose `Retry-After` is a whole number of seconds (the
  * database is waking up or briefly busy) and whose body does not say the
  * request was applied. A `may-write` request, a 503 without that header, every
  * other status, a timeout and a cancellation are never retried. The deadline
  * covers the whole call: both attempts, the wait between them, and reading the
- * response body; a wait that would not fit inside it is not started.
+ * response body; a wait that would not fit inside it is not started. A call that
+ * needs two requests passes the time it began as `startedAt` to both, so they share it.
  * Every request goes to OC_URL exactly as configured, with the door path appended.
  */
 export function createHttpClient(config: Config) {
   const base = config.url;
   return async function ocFetch(
     method: 'GET' | 'POST', path: string, effect: Effect, body?: unknown, signal?: AbortSignal,
+    startedAt = Date.now(),
   ): Promise<unknown> {
     const controller = new AbortController();
     let abortedBy: 'caller' | 'timeout' | undefined;
@@ -108,8 +110,7 @@ export function createHttpClient(config: Config) {
     const onCancel = () => abort('caller');
     signal?.addEventListener('abort', onCancel, { once: true });
     if (signal?.aborted) onCancel();
-    const startedAt = Date.now();
-    const timer = setTimeout(() => abort('timeout'), config.timeoutMs);
+    const timer = setTimeout(() => abort('timeout'), Math.max(0, startedAt + config.timeoutMs - Date.now()));
     timer.unref();
     const operation = `OriginChain ${method} ${path}`;
     try {

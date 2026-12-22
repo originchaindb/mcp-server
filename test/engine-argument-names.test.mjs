@@ -41,8 +41,11 @@ async function connect(t) {
       cypher: { kind: 'select', rows: [] },
       topk: [],
       fts: MATCHES.slice(0, sent.k === undefined ? undefined : Number(sent.k)),
-      schemas: [],
+      schemas: ['default.docs'],
     };
+    if (sent.sql?.includes('information_schema.columns')) {
+      answers.sql.rows = [{ table_schema: 'public', table_name: 'docs', column_name: 'id', data_type: 'integer', is_nullable: 'NO', ordinal_position: 1 }];
+    }
     res.end(JSON.stringify(answers[door]));
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
@@ -94,6 +97,7 @@ test('every argument of every tool reaches the engine under a name it reads', { 
     oc_vector_topk: { ...VECTOR, k: 3, mode: 'fast' },
     oc_fts_search: { ...FTS, limit: 3 },
     oc_list_schemas: {},
+    oc_describe_schema: { schema: 'default', table: 'docs' },
   };
   // A new tool or argument must be added to `calls`, so it cannot skip this check.
   for (const tool of (await client.listTools()).tools) {
@@ -101,6 +105,10 @@ test('every argument of every tool reaches the engine under a name it reads', { 
     const result = await client.callTool({ name: tool.name, arguments: calls[tool.name] });
     assert.notEqual(result.isError, true, `${tool.name}: ${JSON.stringify(result.content)}`);
   }
+  // The last two requests are oc_describe_schema's: the list, then one fixed statement with both names as values.
+  const [list, columns] = requests.splice(-2);
+  assert.deepEqual([list, columns.door], [{ door: 'schemas', sent: {} }, 'sql']);
+  assert.deepEqual(columns.sent.params, ['public', 'docs']);
   const sent = Object.fromEntries(requests.map(r => [r.door, r.sent]));
   assert.deepEqual(sent, {
     sql: calls.oc_sql,

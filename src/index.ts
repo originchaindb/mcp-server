@@ -261,6 +261,45 @@ const TOOLS = [
     },
     outputSchema: listResult("schemas", { type: "string" }, "Schema IDs, as <namespace>.<table>."),
   },
+  {
+    name: "oc_describe_schema",
+    ...titled("Describe a table", READS),
+    description:
+      "List one table's columns in the OriginChainDB database, in order: name, data type and whether it may be null (GET $OC_URL/schemas, then POST $OC_URL/sql with a fixed query on information_schema.columns). Use it before writing SQL for a table. An ID `sales.orders` from oc_list_schemas is schema `sales`, table `orders`. `default` and `public` are the same schema; the answer says `public`. A table that oc_list_schemas does not list, which includes every view, is an error, never an empty list.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        schema: { type: "string", description: "The table's schema: the part of its oc_list_schemas ID before the first dot, often `default`." },
+        table: { type: "string", description: "The table's name: the part of its oc_list_schemas ID after the first dot. Letter case matters." },
+      },
+      required: ["schema", "table"],
+      additionalProperties: false,
+    },
+    outputSchema: {
+      type: "object",
+      properties: {
+        schema: { type: "string", description: "The table's schema, as the database reports it." },
+        table: { type: "string", description: "The table's name." },
+        columns: {
+          type: "array",
+          description: "The columns, in table order.",
+          items: {
+            type: "object",
+            properties: {
+              name: { type: "string" },
+              data_type: { type: "string", description: "The SQL type name, for example \"integer\"; \"ARRAY\" for an array." },
+              udt_name: { type: "string", description: "The underlying type name, for example \"int4\", or \"_int4\" for an array of it. Absent when the database reports none." },
+              nullable: { type: "boolean" },
+            },
+            required: ["name", "data_type", "nullable"],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ["schema", "table", "columns"],
+      additionalProperties: false,
+    },
+  },
 ];
 
 // ---------------------------------------------------------------------------
@@ -269,9 +308,9 @@ const TOOLS = [
 
 // POST /sql {sql, params?}; params is sent only when the caller gave it. Only a
 // statement that isReadOnlySql accepts may be resent; anything else may write.
-async function callSql(args: { sql: string; params?: unknown[] }, signal: AbortSignal) {
+async function callSql(args: { sql: string; params?: unknown[] }, signal: AbortSignal, startedAt?: number) {
   const body = args.params === undefined ? { sql: args.sql } : { sql: args.sql, params: args.params };
-  return ocFetch("POST", `/sql`, isReadOnlySql(args.sql) ? "read" : "may-write", body, signal);
+  return ocFetch("POST", `/sql`, isReadOnlySql(args.sql) ? "read" : "may-write", body, signal, startedAt);
 }
 
 // Words that begin a write clause, or a statement this read-only tool never sends.
@@ -379,8 +418,62 @@ async function callFtsSearch(args: {
 }
 
 // GET /schemas — discovery, also backs the originchain://schemas resource.
-async function callListSchemas(signal: AbortSignal) {
-  return ocFetch("GET", `/schemas`, "read", undefined, signal);
+async function callListSchemas(signal: AbortSignal, startedAt?: number) {
+  return ocFetch("GET", `/schemas`, "read", undefined, signal, startedAt);
+}
+
+// The one statement oc_describe_schema sends. It is a constant: the caller's names travel only as
+// $1 and $2. It is itself a plain SELECT that isReadOnlySql accepts, so OC_MCP_READONLY needs no exception for it.
+const DESCRIBE_SQL =
+  "SELECT table_schema, table_name, column_name, data_type, udt_name, is_nullable, ordinal_position " +
+  "FROM information_schema.columns WHERE table_schema = $1 AND table_name = $2 ORDER BY ordinal_position";
+
+// `public` and `default` are two names for one schema. oc_list_schemas gives the stored one, usually `default`;
+// information_schema calls it `public` and answers a request for `default` with no rows.
+const isSchemaAlias = (name: unknown) => name === "public" || name === "default";
+
+// GET /schemas, then POST /sql with DESCRIBE_SQL, under one deadline. The list comes first because it holds only the
+// tables this token may see. The answer is used only when every row is a complete column of the one table asked for;
+// anything else is an error, so another table's columns are never shown as this table's.
+async function callDescribeSchema(args: { schema: string; table: string }, signal: AbortSignal) {
+  const startedAt = Date.now();
+  const listed = await callListSchemas(signal, startedAt);
+  if (!Array.isArray(listed)) throw new Error("the database's answer to the schema list is not a list; no columns are shown");
+  const alias = isSchemaAlias(args.schema);
+  const ids = (alias ? ["public", "default"] : [args.schema]).map((schema) => `${schema}.${args.table}`);
+  const found = ids.filter((id) => listed.includes(id));
+  if (found.length === 0) {
+    throw new Error(`oc_list_schemas does not list table \`${args.table}\` in schema \`${args.schema}\`: it does not exist, it is a view, or this access token cannot see it. For a view, run SELECT * FROM it with LIMIT 1 and read \`columns\``);
+  }
+  if (found.length > 1) {
+    throw new Error(`\`${found.join("` and `")}\` are two tables that the database reports under one name, so their columns cannot be told apart; no columns are shown`);
+  }
+  const payload = await callSql({ sql: DESCRIBE_SQL, params: [alias ? "public" : args.schema, args.table] }, signal, startedAt);
+  const rows = isObject(payload) ? payload.rows : undefined;
+  if (!Array.isArray(rows)) throw new Error("the database's answer to the column query has no rows; no columns are shown");
+  if (rows.length === 0) throw new Error(`the database returned no columns for table \`${args.table}\` in schema \`${args.schema}\``);
+  const schema = isObject(rows[0]) ? rows[0].table_schema : undefined;
+  const asked = schema === args.schema || (isSchemaAlias(schema) && alias);
+  // Positions may have gaps, where a column was dropped, but one table never repeats one.
+  const names = new Set<string>();
+  const positions = new Set<number>();
+  const columns = rows.map((row: unknown) => {
+    if (!isObject(row) || !asked || row.table_schema !== schema || row.table_name !== args.table ||
+        typeof row.column_name !== "string" || names.has(row.column_name) || typeof row.data_type !== "string" ||
+        typeof row.ordinal_position !== "number" || positions.has(row.ordinal_position) ||
+        (row.is_nullable !== "YES" && row.is_nullable !== "NO")) {
+      throw new Error("the database's answer to the column query is not one table's columns; no columns are shown");
+    }
+    names.add(row.column_name);
+    positions.add(row.ordinal_position);
+    return {
+      name: row.column_name,
+      data_type: row.data_type,
+      ...(typeof row.udt_name === "string" ? { udt_name: row.udt_name } : {}),
+      nullable: row.is_nullable === "YES",
+    };
+  });
+  return { schema: schema as string, table: args.table, columns };
 }
 
 // ---------------------------------------------------------------------------
@@ -495,6 +588,12 @@ server.setRequestHandler(CallToolRequestSchema, async (req, extra) => {
       case "oc_list_schemas": {
         const payload = await callListSchemas(extra.signal);
         return asResult(payload, listUnder("schemas")(payload));
+      }
+      case "oc_describe_schema": {
+        if (typeof args.schema !== "string" || args.schema === "") throw new Error("`schema` must be a non-empty string");
+        if (typeof args.table !== "string" || args.table === "") throw new Error("`table` must be a non-empty string");
+        const described = await callDescribeSchema({ schema: args.schema, table: args.table }, extra.signal);
+        return asResult(described, described);
       }
       default:
         throw new Error(`Unknown tool: ${name}`);

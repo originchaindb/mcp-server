@@ -147,3 +147,15 @@ test('the README links are the ones scripts/install-links.mjs generates for this
     { ...LAUNCH, env: { OC_URL: '${env:OC_URL}', OC_TOKEN: 'oc_pat_example' } })).toString('base64'))}`);
   assert.deepEqual(secretProblems('cursor', decodeCursor(cursorLink(`[x](${leaked})`)).config.env), ['OC_TOKEN carries a value', 'token-like text']);
 });
+
+// The workspace file for VS Code's Copilot session target. VS Code resolves ${env:...} there.
+test('the README .vscode/mcp.json launches the pinned package and carries no value', () => {
+  const block = only([...readme.matchAll(/```jsonc\n([\s\S]*?)\n```/g)].map(m => m[1]), 'jsonc block');
+  const { servers, ...rest } = JSON.parse(block);
+  assert.deepEqual([Object.keys(servers), rest], [['originchaindb'], {}]);
+  const { env, ...server } = servers.originchaindb;
+  assert.deepEqual(server, { type: 'stdio', ...LAUNCH });
+  assert.deepEqual(env, { OC_URL: '${env:OC_URL}', OC_TOKEN: '${env:OC_TOKEN}' });
+  assert.deepEqual(secretProblems('cursor', env), []);
+  assertCheckCanFail('cursor', env);
+});
