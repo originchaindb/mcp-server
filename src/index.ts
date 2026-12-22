@@ -213,7 +213,7 @@ const TOOLS = [
     name: "oc_fts_search",
     ...titled("Full-text search", READS),
     description:
-      "Full-text search over an indexed string field in `table` in the OriginChainDB database, using the default search mode. Response shape depends on that mode.",
+      "Full-text search over an indexed string field in `table` in the OriginChainDB database, using the default search mode, which does not rank: it returns the first `limit` matches in document-id order. If exactly `limit` matches come back, more may exist: raise `limit` before treating the answer as complete. Response shape depends on that mode.",
     inputSchema: {
       type: "object",
       properties: {
@@ -223,7 +223,7 @@ const TOOLS = [
         limit: {
           type: "integer",
           minimum: 1,
-          description: "Max rows to return. Default 20.",
+          description: "Most matches to return. Default 20. If exactly this many come back, more may match; call again with a larger `limit`.",
         },
       },
       required: ["table", "field", "query"],
@@ -309,6 +309,17 @@ function requirePathNames(...values: string[]) {
   }
 }
 
+// A row count: a positive integer, or undefined when omitted. Anything else is refused:
+// the engine answers 0 with an empty list, which reads as "nothing matched".
+function rowCount(name: string, value: unknown): number | undefined {
+  if (value === undefined || value === null) return undefined;
+  const count = typeof value === "string" ? Number(value) : value;
+  if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 1) {
+    throw new Error(`\`${name}\` must be a positive integer`);
+  }
+  return count;
+}
+
 // POST /vector/{table}/topk {query, dim, k, mode}
 // NOTE: the engine's VecTopkReq requires `query` (the embedding) and `dim`
 // (its length) — not `vector`. The tool's public arg stays `vector` for
@@ -335,7 +346,9 @@ async function callVectorTopk(args: {
   );
 }
 
-// GET /fts/{table}/{field}?q=…&limit=…
+// GET /fts/{table}/{field}?q=…&k=…
+// NOTE: the engine names the hit cap `k` and ignores a parameter it does not know
+// (it only logs it), so a `limit` parameter would return every match.
 async function callFtsSearch(args: {
   table: string;
   field: string;
@@ -343,7 +356,7 @@ async function callFtsSearch(args: {
   limit?: number;
 }, signal: AbortSignal) {
   const limit = args.limit ?? 20;
-  const qs = `?q=${encodeURIComponent(args.query)}&limit=${limit}`;
+  const qs = `?q=${encodeURIComponent(args.query)}&k=${limit}`;
   return ocFetch(
     "GET",
     `/fts/${encodeURIComponent(args.table)}/${encodeURIComponent(args.field)}${qs}`,
@@ -430,9 +443,10 @@ server.setRequestHandler(CallToolRequestSchema, async (req, extra) => {
         requirePathNames(args.table);
         if (!Array.isArray(args.vector) || !args.vector.every((v) => typeof v === "number"))
           throw new Error("`vector` must be an array of numbers");
-        const k = args.k === undefined ? undefined : Number(args.k);
-        const mode =
-          args.mode === "fast" || args.mode === "high_recall" ? args.mode : undefined;
+        const k = rowCount("k", args.k);
+        const mode = args.mode ?? undefined;
+        if (mode !== undefined && mode !== "fast" && mode !== "high_recall")
+          throw new Error('`mode` must be "fast" or "high_recall"');
         const payload = await callVectorTopk({
           table: args.table,
           vector: args.vector as number[],
@@ -446,7 +460,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req, extra) => {
         if (typeof args.field !== "string") throw new Error("`field` must be a string");
         if (typeof args.query !== "string") throw new Error("`query` must be a string");
         requirePathNames(args.table, args.field);
-        const limit = args.limit === undefined ? undefined : Number(args.limit);
+        const limit = rowCount("limit", args.limit);
         const payload = await callFtsSearch({
           table: args.table,
           field: args.field,

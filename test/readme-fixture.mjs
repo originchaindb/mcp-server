@@ -121,7 +121,7 @@ try {
   result = await client.request('tools/call', sqlParamsExample);
   assert.deepEqual(textPayload(result).rows, [{ value: 42 }]); checkLast('/sql','POST',{sql:'SELECT id, title FROM documents WHERE id = $1',params:[7]}); ok('README SQL example with params');
   result = await client.request('tools/call', ftsExample);
-  assert.deepEqual(textPayload(result), ['document-1']); checkLast('/fts/documents/body?q=release%20notes&limit=5','GET',undefined);
+  assert.deepEqual(textPayload(result), ['document-1']); checkLast('/fts/documents/body?q=release%20notes&k=5','GET',undefined);
   assert.deepEqual(result.structuredContent, { result: ['document-1'] }); ok('README FTS example');
   result = await client.request('tools/call', graphExample);
   assert.deepEqual(result.structuredContent, { kind: 'select', rows: [{ email: 'bob@example.com' }] });
@@ -132,7 +132,7 @@ try {
   assert.equal(result.isError,true); assert.match(result.content[0].text,/graph queries are read-only here; use oc_sql for writes/);
   assert.equal(requests.length,beforeGraphWrite); ok('graph write refused before HTTP');
   await client.request('tools/call',{name:'oc_fts_search',arguments:{table:'a/b',field:'x y',query:'a&b'}});
-  checkLast('/fts/a%2Fb/x%20y?q=a%26b&limit=20','GET',undefined); ok('FTS default limit, encoding, and no mode');
+  checkLast('/fts/a%2Fb/x%20y?q=a%26b&k=20','GET',undefined); ok('FTS default limit, encoding, and no mode');
   await client.request('tools/call',{name:'oc_vector_topk',arguments:{table:'a/b',vector:[0.1,0.2]}});
   checkLast('/vector/a%2Fb/topk','POST',{query:[0.1,0.2],dim:2,k:10,mode:'high_recall'}); ok('vector mapping and defaults');
   await client.request('tools/call',{name:'oc_vector_topk',arguments:{table:'docs',vector:[1,2],k:3,mode:'fast'}});

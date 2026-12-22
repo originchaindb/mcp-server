@@ -36,7 +36,7 @@ test('documented MCP client calls four read operations through stdio', { timeout
     assert.deepEqual(outputs, { sql: { rows: [{ value: 1 }] }, schemas: ['sample.items'], fts: ['item-1'], vector: [{ id: 'item-1', score: 0.9 }] });
     assert.equal(requests.length, 4);
     assert.deepEqual(requests.map(r => r.method), ['POST', 'GET', 'GET', 'POST']);
-    assert.deepEqual(requests.map(r => r.url), [base + '/sql', base + '/schemas', base + '/fts/sample.items/body?q=tea%20%26%20mug&limit=5', base + '/vector/sample.items/topk']);
+    assert.deepEqual(requests.map(r => r.url), [base + '/sql', base + '/schemas', base + '/fts/sample.items/body?q=tea%20%26%20mug&k=5', base + '/vector/sample.items/topk']);
     assert.deepEqual(requests[0].body, { sql: 'SELECT 1 AS value' });
     assert.deepEqual(requests[3].body, { query: [1,0], dim: 2, k: 5, mode: 'high_recall' });
     for (const { headers } of requests) {

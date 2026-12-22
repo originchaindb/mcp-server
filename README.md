@@ -185,7 +185,7 @@ Names and types are case-sensitive.
 | `oc_sql` | `sql`: string | `params`: array of values for `$1`, `$2`, ...; each is a string, number, boolean, null, or an array of those | `POST $OC_URL/sql` with `{ "sql": ..., "params": [...] }`; `params` is sent only when given. |
 | `oc_cypher` | `cypher`: string | `params`: object of string, number, boolean or null values for `$name`; `default_schema`: string | `POST $OC_URL/cypher` with `{ "cypher": ..., "params": {...}, "read_only": true }`, plus `default_schema` when given. |
 | `oc_vector_topk` | `table`: string, `vector`: number array | `k`: positive integer (10), `mode`: `"fast"` or `"high_recall"` (`"high_recall"`) | `POST $OC_URL/vector/{table}/topk`; maps `vector` to `query` and sets `dim` to its length. |
-| `oc_fts_search` | `table`: string, `field`: string, `query`: string | `limit`: positive integer (20) | `GET $OC_URL/fts/{table}/{field}?q=...&limit=...` |
+| `oc_fts_search` | `table`: string, `field`: string, `query`: string | `limit`: positive integer (20) | `GET $OC_URL/fts/{table}/{field}?q=...&k=...`; maps `limit` to `k`, which keeps the first matches in document-id order (not ranked). |
 
 The only credential on each request is `Authorization: Bearer <OC_TOKEN>`; no
 other identity header is sent.
@@ -250,6 +250,9 @@ For an existing table with indexed text, a full-text call looks like:
 Table names, indexed fields and vector dimensions depend on
 your database. The FTS tool does not expose a search-mode argument, so it uses
 the engine's default mode; do not assume its results contain BM25 scores.
+That mode does not rank: the tool returns the first `limit` matches in
+document-id order, and nothing in the answer says that more exist. If exactly
+`limit` matches come back (20 when you omit it), more may match; raise `limit`.
 
 A graph query reads with `MATCH`, `OPTIONAL MATCH`, `WITH`, `UNWIND` and
 `RETURN` (with `WHERE`, `ORDER BY`, `SKIP` and `LIMIT`), and `CALL { ... }`

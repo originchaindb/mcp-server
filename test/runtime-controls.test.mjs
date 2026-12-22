@@ -91,7 +91,7 @@ test('OC_URL and OC_TOKEN alone reach all five tools and the schema resource', {
   for (const call of calls) await call.run(client);
   assert.equal(http.requests.length, 6);
   assert.deepEqual(http.requests.map(r => r.url), [
-    `${ADDRESS_PATH}/sql`, `${ADDRESS_PATH}/vector/fixture/topk`, `${ADDRESS_PATH}/fts/fixture/body?q=fixture&limit=20`,
+    `${ADDRESS_PATH}/sql`, `${ADDRESS_PATH}/vector/fixture/topk`, `${ADDRESS_PATH}/fts/fixture/body?q=fixture&k=20`,
     `${ADDRESS_PATH}/cypher`, `${ADDRESS_PATH}/schemas`, `${ADDRESS_PATH}/schemas`,
   ]);
   for (const request of http.requests) {
