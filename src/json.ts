@@ -26,7 +26,8 @@ function survives(number: string): boolean {
   if (number.length <= 15 && !/e/i.test(number)) return true;
   // One rule for whole numbers, or a column of ids would switch type from row to row by chance.
   if (/^-?\d+$/.test(number)) return Number.isSafeInteger(Number(number));
-  return significant(number) === significant(String(Number(number)));
+  const printed = String(Number(number));
+  return printed === number || significant(number) === significant(printed);
 }
 
 /**
