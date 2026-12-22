@@ -349,8 +349,9 @@ To send such an integer, including one a tool returned as a string:
   alone does not match an integer: the query finds nothing, and no error says so.**
 
 A `BIGINT` column can therefore hold numbers in some rows and, beyond that size,
-strings in others, and a program that calculates with them must accept both. A fraction with more digits
-than JavaScript holds is still rounded in `params`.
+strings in others, and a program that calculates with them must accept both. A decimal with more
+than 15 digits may still be rounded in `params`, without an error, because this
+server cannot tell that it was. In `oc_sql`, pass it as a string.
 
 The `originchain://schemas` resource makes the same `GET $OC_URL/schemas` request and
 returns its JSON with MIME type `application/json`. A host must explicitly read

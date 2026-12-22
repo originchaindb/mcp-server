@@ -177,9 +177,12 @@ test('the refusal, the descriptions and the README say how to send a large integ
     assert.match(text, /write its digits in `cypher` without quotes, or pass them as a string and convert it, for example WHERE n\.id = toInteger\(\$id\)/);
     assert.match(text, /A string alone does not match an integer: the query would find nothing, without an error/);
   }
+  // A rounded decimal looks like any other, so it cannot be refused; the text has to say it.
+  assert.match(tools.oc_sql.inputSchema.properties.params.description, /Pass a decimal with more than 15 digits as a string too: as a number it may be rounded, without an error\./);
   const readme = (await readFile(new URL('../README.md', import.meta.url), 'utf8')).replace(/\s+/g, ' ');
   assert.match(readme, /WHERE id = CAST\(\$1 AS BIGINT\)/);
   assert.match(readme, /write the digits in the query without quotes.*toInteger\(\$id\)`\. \*\*A string alone does not match an integer/);
+  assert.match(readme, /A decimal with more than 15 digits may still be rounded in `params`, without an error.* pass it as a string/);
 });
 
 test('control: safe numbers and digits in a string or in the statement are sent unchanged', { timeout }, async t => {

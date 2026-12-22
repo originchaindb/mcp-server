@@ -148,7 +148,7 @@ function sqlTool(readOnly: boolean) {
         params: {
           type: "array",
           items: SQL_PARAM,
-          description: `Values the database binds to $1, $2, ... in \`sql\`, in order (the first value is $1). Pass values here; never splice them into the SQL text. ${largeIntegerNote("sql")}`,
+          description: `Values the database binds to $1, $2, ... in \`sql\`, in order (the first value is $1). Pass values here; never splice them into the SQL text. ${largeIntegerNote("sql")} Pass a decimal with more than 15 digits as a string too: as a number it may be rounded, without an error.`,
         },
       },
       required: ["sql"],
