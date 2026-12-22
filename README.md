@@ -330,9 +330,10 @@ A response that does not have that shape, such as text that is not JSON, is
 returned as `{"value": ...}`. Errors carry text only. A `SELECT` through
 `oc_sql` returns `{"kind":"select","columns":[...],"rows":[{...}]}`: only
 `kind: "select"` has `rows`, a NULL cell is an absent key, and numeric, date and
-time values arrive as strings. A number that JavaScript cannot hold exactly, such
-as the `BIGINT` 9007199254740993, also arrives as a string of its exact digits,
-in the text block and in `structuredContent`; other numbers stay numbers.
+time values arrive as strings. A whole number beyond 9007199254740991 in size
+(2^53 - 1), such as the `BIGINT` 9007199254740993, and any other number that
+JavaScript cannot hold exactly, also arrive as a string of their exact digits, in
+the text block and in `structuredContent`; other numbers stay numbers.
 
 A number in `params` beyond 9007199254740991 in size (2^53 - 1) is refused before
 any request, because it may already have been rounded when this server read it.
@@ -346,8 +347,8 @@ To send such an integer, including one a tool returned as a string:
   string and convert it, for example `WHERE n.id = toInteger($id)`. **A string
   alone does not match an integer: the query finds nothing, and no error says so.**
 
-A column can therefore hold numbers in some rows and strings in others, and a
-program that calculates with them must accept both. A fraction with more digits
+A `BIGINT` column can therefore hold numbers in some rows and, beyond that size,
+strings in others, and a program that calculates with them must accept both. A fraction with more digits
 than JavaScript holds is still rounded in `params`.
 
 The `originchain://schemas` resource makes the same `GET $OC_URL/schemas` request and

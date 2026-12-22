@@ -29,8 +29,8 @@ const isObject = (value: unknown): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 // The text block is what every host reads: the response as formatted JSON, or unchanged
-// text when it is not JSON. A number JavaScript cannot hold exactly is a string of its
-// digits here and in structuredContent (see json.ts); 0.4.0 and earlier rounded it.
+// text when it is not JSON. A whole number beyond 2^53 - 1, or another number
+// JavaScript cannot hold exactly, is a string of its digits here and in structuredContent (see json.ts); 0.4.0 and earlier rounded it.
 // structuredContent is the same response in the shape the tool's outputSchema
 // declares, for hosts that read it.
 function asResult(payload: unknown, structuredContent: JsonObject) {
@@ -81,7 +81,7 @@ const VALUE = {
 const ROWS = {
   type: "array",
   items: { type: "object" },
-  description: "One object per row, keyed by column name. A NULL cell is an absent key; numeric, date and time values are strings, and so is a number that JavaScript cannot hold exactly, such as 9007199254740993.",
+  description: "One object per row, keyed by column name. A NULL cell is an absent key; numeric, date and time values are strings, and so is a whole number beyond 9007199254740991 in size, or any other number that JavaScript cannot hold exactly.",
 };
 
 // How to send an integer that a JSON number cannot carry exactly. The conversion matters: a string is

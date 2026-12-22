@@ -17,17 +17,23 @@ function significant(number: string): string {
   return `${parts[1]}${trimmed}e${Number(parts[4] ?? 0) - fraction.length + digits.length - trimmed.length}`;
 }
 
-/** True when JavaScript prints this JSON number back with the same value. */
+/**
+ * True when this JSON number may stay a number: JavaScript prints it back with the same
+ * value and, for a number written out as a whole number, it is no larger than 2^53 - 1.
+ */
 function survives(number: string): boolean {
   // Up to 15 significant digits always survive; only an exponent can take them out of range.
   if (number.length <= 15 && !/e/i.test(number)) return true;
+  // One rule for whole numbers, or a column of ids would switch type from row to row by chance.
+  if (/^-?\d+$/.test(number)) return Number.isSafeInteger(Number(number));
   return significant(number) === significant(String(Number(number)));
 }
 
 /**
- * JSON.parse, except that a number JavaScript cannot hold exactly becomes a string
- * of its original digits. Every other value is what JSON.parse returns, and text
- * that is not JSON throws as it does there.
+ * JSON.parse, except that a number JavaScript cannot hold exactly, and any number written
+ * out as a whole number beyond 2^53 - 1 in size, becomes a string of its original digits.
+ * Every other value is what JSON.parse returns, and text that is not JSON throws as it
+ * does there.
  */
 export function parseJsonExact(text: string): unknown {
   const parsed: unknown = JSON.parse(text);

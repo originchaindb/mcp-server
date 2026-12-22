@@ -53,12 +53,16 @@ for (const [cell, expected] of [
   ['-9223372036854775808', '-9223372036854775808'],
   ['1152921504606846976', '1152921504606846976'], // 2^60 is a double, but JavaScript prints other digits
   ['0.12345678901234567890123', '0.12345678901234567890123'],
+  // Exact in JavaScript, but whole numbers beyond the safe range: strings, like their neighbours.
+  ['9007199254740992', '9007199254740992'],
+  ['-9007199254740992', '-9007199254740992'],
+  ['1234567890123456800', '1234567890123456800'],
   ['1e400', '1e400'], // JSON.stringify would write null
   ['[1,{"deep":9007199254740993}]', [1, { deep: '9007199254740993' }]],
   // Controls: exact, so still what JSON.parse returns.
   ['9007199254740991', 9007199254740991],
   ['-9007199254740991', -9007199254740991],
-  ['9007199254740992', 9007199254740992],
+  ['9007199254740992.0', 9007199254740992],
   ['0', 0],
   ['2.50', 2.5],
   ['0.1', 0.1],
@@ -81,6 +85,16 @@ for (const [cell, expected] of [
     });
   }
 }
+
+// Every whole number around the limit, in one column: the type changes at the limit and nowhere else.
+test('a column of whole numbers changes from numbers to strings only at 2^53 - 1', { timeout }, async t => {
+  const limit = 2n ** 53n - 1n;
+  const values = Array.from({ length: 81 }, (_, i) => limit - 40n + BigInt(i)).flatMap(n => [n, -n]);
+  const { client } = await connect(t, `{"kind":"select","columns":["n"],"rows":[${values.map(n => `{"n":${n}}`)}]}`);
+  const { structuredContent } = await client.callTool({ name: 'oc_sql', arguments: { sql: 'SELECT n FROM t' } });
+  assert.deepEqual(structuredContent.rows.map(row => row.n),
+    values.map(n => (n > limit || n < -limit ? String(n) : Number(n))));
+});
 
 test('a full-text result and an error body keep large integers', { timeout }, async t => {
   const fts = await connect(t, '[{"id":9007199254740993}]');
