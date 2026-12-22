@@ -182,7 +182,7 @@ Names and types are case-sensitive.
 | Tool | Required arguments | Optional arguments | HTTPS request |
 | --- | --- | --- | --- |
 | `oc_list_schemas` | None (`{}`) | None | `GET $OC_URL/schemas` |
-| `oc_sql` | `sql`: string | `params`: array of values for `$1`, `$2`, ... | `POST $OC_URL/sql` with `{ "sql": ..., "params": [...] }`; `params` is sent only when given. |
+| `oc_sql` | `sql`: string | `params`: array of values for `$1`, `$2`, ...; each is a string, number, boolean, null, or an array of those | `POST $OC_URL/sql` with `{ "sql": ..., "params": [...] }`; `params` is sent only when given. |
 | `oc_cypher` | `cypher`: string | `params`: object of string, number, boolean or null values for `$name`; `default_schema`: string | `POST $OC_URL/cypher` with `{ "cypher": ..., "params": {...}, "read_only": true }`, plus `default_schema` when given. |
 | `oc_vector_topk` | `table`: string, `vector`: number array | `k`: positive integer (10), `mode`: `"fast"` or `"high_recall"` (`"high_recall"`) | `POST $OC_URL/vector/{table}/topk`; maps `vector` to `query` and sets `dim` to its length. |
 | `oc_fts_search` | `table`: string, `field`: string, `query`: string | `limit`: positive integer (20) | `GET $OC_URL/fts/{table}/{field}?q=...&limit=...` |

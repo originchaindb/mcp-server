@@ -99,6 +99,12 @@ const GRAPH_RESULT = {
     value: VALUE,
   },
 };
+// One bound value: a scalar, or a one-dimensional array of scalars, which the database binds as an ARRAY.
+// It refuses an object, and an array inside an array. Every array here declares `items`: some hosts,
+// GitHub Copilot among them, reject a tool whose schema has an array without it.
+const SCALAR = ["string", "number", "boolean", "null"];
+const SQL_PARAM = { type: [...SCALAR, "array"], items: { type: SCALAR } };
+
 const listResult = (key: string, items: JsonObject, description: string) => ({
   type: "object",
   properties: { [key]: { type: "array", items, description }, value: VALUE },
@@ -129,6 +135,7 @@ function sqlTool(readOnly: boolean) {
         },
         params: {
           type: "array",
+          items: SQL_PARAM,
           description: "Values the database binds to $1, $2, ... in `sql`, in order (the first value is $1). Pass values here; never splice them into the SQL text.",
         },
       },
@@ -155,7 +162,7 @@ const TOOLS = [
         },
         params: {
           type: "object",
-          additionalProperties: { type: ["string", "number", "boolean", "null"] },
+          additionalProperties: { type: SCALAR },
           description: "Values for $name references in `cypher`, by name; each is a string, number, boolean or null. The database binds them; never splice values into the query text.",
         },
         default_schema: {
