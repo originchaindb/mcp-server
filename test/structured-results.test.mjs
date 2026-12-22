@@ -3,6 +3,7 @@
 // older hosts read.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import test from 'node:test';
 import Ajv from 'ajv';
@@ -13,6 +14,7 @@ const timeout = 60000;
 const ADDRESS_PATH = '/db/structured-results-fixture';
 
 const SELECT = { kind: 'select', columns: ['value'], rows: [{ value: '42' }] };
+const NULL_CELLS = { kind: 'select', columns: ['id', 'gone'], rows: [{ id: 1, gone: null }, { id: 2 }] };
 const WRITE = { kind: 'insert', rows_inserted: 1 };
 const HITS = [{ id: 'd1', score: 0.9 }];
 const FTS = ['d1'];
@@ -28,6 +30,7 @@ async function connect(t) {
     requests.push({ method: req.method, url: req.url, body });
     const send = (status, payload) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(payload));
     if (body?.sql === 'RAW_TEXT') res.writeHead(200, { 'content-type': 'text/plain' }).end('fixture plain text');
+    else if (body?.sql === 'NULL_CELLS') send(200, NULL_CELLS);
     else if (body?.sql === 'JSON_ARRAY') send(200, [1, 2]);
     else if (body?.sql === 'FAIL') send(401, { error: 'unknown token' });
     else if (body?.sql?.startsWith('INSERT')) send(200, WRITE);
@@ -97,6 +100,18 @@ for (const [name, args, response, structured] of CALLS) {
     assert.ok(validate(result.structuredContent), JSON.stringify(validate.errors));
   });
 }
+
+// The database sends a stored NULL as null and leaves out a column the row never stored.
+test('a NULL cell stays as the database sent it, null or absent, and the texts say so', { timeout }, async t => {
+  const { client, tools } = await connect(t);
+  const result = await client.callTool({ name: 'oc_sql', arguments: { sql: 'NULL_CELLS' } });
+  assert.deepEqual(result.structuredContent, NULL_CELLS);
+  assert.deepEqual(result.structuredContent.rows.map(row => 'gone' in row), [true, false]);
+  assert.ok(validatorFor(tools.oc_sql.outputSchema)(result.structuredContent));
+  assert.match(tools.oc_sql.outputSchema.properties.rows.description, /A NULL cell is either null or an absent key; `columns` names every column\./);
+  const readme = (await readFile(new URL('../README.md', import.meta.url), 'utf8')).replace(/\s+/g, ' ');
+  assert.match(readme, /a NULL cell is either `null` or an absent key \(`columns` names every column\)/);
+});
 
 test('control: each outputSchema rejects a result of the wrong shape', { timeout }, async t => {
   // Without this, a schema that accepts everything would pass the tests above.

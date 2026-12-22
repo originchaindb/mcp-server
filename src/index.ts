@@ -81,7 +81,7 @@ const VALUE = {
 const ROWS = {
   type: "array",
   items: { type: "object" },
-  description: "One object per row, keyed by column name. A NULL cell is an absent key; numeric, date and time values are strings, and so is a whole number beyond 9007199254740991 in size, or any other number that JavaScript cannot hold exactly.",
+  description: "One object per row, keyed by column name. A NULL cell is either null or an absent key; `columns` names every column. Numeric, date and time values are strings, and so is a whole number beyond 9007199254740991 in size, or any other number that JavaScript cannot hold exactly.",
 };
 
 // How to send an integer that a JSON number cannot carry exactly. The conversion matters: a string is

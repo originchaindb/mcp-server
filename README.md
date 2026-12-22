@@ -329,8 +329,9 @@ the shape each tool's `outputSchema` declares:
 A response that does not have that shape, such as text that is not JSON, is
 returned as `{"value": ...}`. Errors carry text only. A `SELECT` through
 `oc_sql` returns `{"kind":"select","columns":[...],"rows":[{...}]}`: only
-`kind: "select"` has `rows`, a NULL cell is an absent key, and numeric, date and
-time values arrive as strings. A whole number beyond 9007199254740991 in size
+`kind: "select"` has `rows`, a NULL cell is either `null` or an absent key
+(`columns` names every column), and numeric, date and time values arrive as
+strings. A whole number beyond 9007199254740991 in size
 (2^53 - 1), such as the `BIGINT` 9007199254740993, and any other number that
 JavaScript cannot hold exactly, also arrive as a string of their exact digits, in
 the text block and in `structuredContent`; other numbers stay numbers.
