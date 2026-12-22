@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Config } from './config.js';
+import { parseJsonExact } from './json.js';
 
 /**
  * What a request can do to the database. Only a `read` is ever resent: the
@@ -141,7 +142,7 @@ export function createHttpClient(config: Config) {
       text ??= await res.text();
       let parsed: unknown = null;
       if (text) {
-        try { parsed = JSON.parse(text); } catch { parsed = text; }
+        try { parsed = parseJsonExact(text); } catch { parsed = text; }
       }
       if (!res.ok) {
         const detail = typeof parsed === 'object' && parsed !== null

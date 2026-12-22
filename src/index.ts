@@ -13,6 +13,7 @@ import {
 
 import { readConfig } from './config.js';
 import { HttpStatusError, createHttpClient, isReadOnlySql } from './http.js';
+import { mayBeRounded } from './json.js';
 
 const config = (() => {
   try { return readConfig(process.env); }
@@ -27,8 +28,9 @@ type JsonObject = Record<string, unknown>;
 const isObject = (value: unknown): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-// The text block is what every host reads, and is unchanged from earlier versions:
-// the response as formatted JSON, or unchanged text when it is not JSON.
+// The text block is what every host reads: the response as formatted JSON, or unchanged
+// text when it is not JSON. A number JavaScript cannot hold exactly is a string of its
+// digits here and in structuredContent (see json.ts); 0.4.0 and earlier rounded it.
 // structuredContent is the same response in the shape the tool's outputSchema
 // declares, for hosts that read it.
 function asResult(payload: unknown, structuredContent: JsonObject) {
@@ -79,8 +81,18 @@ const VALUE = {
 const ROWS = {
   type: "array",
   items: { type: "object" },
-  description: "One object per row, keyed by column name. A NULL cell is an absent key; numeric, date and time values are strings.",
+  description: "One object per row, keyed by column name. A NULL cell is an absent key; numeric, date and time values are strings, and so is a number that JavaScript cannot hold exactly, such as 9007199254740993.",
 };
+
+// How to send an integer that a JSON number cannot carry exactly. The conversion matters: a string is
+// not an integer to the database. SQL refuses the comparison; a graph query finds nothing, without an error.
+const LARGE_INTEGER = {
+  sql: "pass its digits as a string and convert it in `sql`, for example WHERE id = CAST($1 AS BIGINT)",
+  cypher:
+    "write its digits in `cypher` without quotes, or pass them as a string and convert it, for example WHERE n.id = toInteger($id). A string alone does not match an integer: the query would find nothing, without an error",
+};
+const largeIntegerNote = (statement: keyof typeof LARGE_INTEGER) =>
+  `A number beyond 9007199254740991 in size is refused here, because it may already have been rounded. For such an integer, including one this tool returned as a string, ${LARGE_INTEGER[statement]}.`;
 
 const SQL_RESULT = {
   type: "object",
@@ -136,7 +148,7 @@ function sqlTool(readOnly: boolean) {
         params: {
           type: "array",
           items: SQL_PARAM,
-          description: "Values the database binds to $1, $2, ... in `sql`, in order (the first value is $1). Pass values here; never splice them into the SQL text.",
+          description: `Values the database binds to $1, $2, ... in \`sql\`, in order (the first value is $1). Pass values here; never splice them into the SQL text. ${largeIntegerNote("sql")}`,
         },
       },
       required: ["sql"],
@@ -163,7 +175,7 @@ const TOOLS = [
         params: {
           type: "object",
           additionalProperties: { type: SCALAR },
-          description: "Values for $name references in `cypher`, by name; each is a string, number, boolean or null. The database binds them; never splice values into the query text.",
+          description: `Values for $name references in \`cypher\`, by name; each is a string, number, boolean or null. The database binds them; never splice text values into the query. ${largeIntegerNote("cypher")}`,
         },
         default_schema: {
           type: "string",
@@ -404,6 +416,15 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
   })),
 }));
 
+// A rounded parameter could read or change the wrong row, so it is refused before any request.
+function refuseRounded(params: unknown, statement: keyof typeof LARGE_INTEGER) {
+  if (mayBeRounded(params)) {
+    throw new Error(
+      `\`params\` holds a number beyond 9007199254740991 in size, which may already have been rounded; nothing was sent. For an integer, ${LARGE_INTEGER[statement]}.`,
+    );
+  }
+}
+
 const isScalar = (value: unknown) =>
   value === null || ["string", "number", "boolean"].includes(typeof value);
 
@@ -417,6 +438,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req, extra) => {
         if (typeof args.sql !== "string") throw new Error("`sql` must be a string");
         if (args.params !== undefined && !Array.isArray(args.params))
           throw new Error("`params` must be an array of values for $1, $2, ...");
+        refuseRounded(args.params, "sql");
         // OC_MCP_READONLY=true: forward only a statement the conservative read check
         // accepts, the same check that decides whether a statement may be resent.
         if (config.sqlReadOnly && !isReadOnlySql(args.sql)) {
@@ -432,6 +454,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req, extra) => {
         const params = (args.params ?? {}) as JsonObject;
         if (!Object.values(params).every(isScalar))
           throw new Error("`params` values must be strings, numbers, booleans or null");
+        refuseRounded(params, "cypher");
         if (args.default_schema !== undefined && typeof args.default_schema !== "string")
           throw new Error("`default_schema` must be a string");
         const payload = await callCypher({ cypher: args.cypher, params, default_schema: args.default_schema }, extra.signal);

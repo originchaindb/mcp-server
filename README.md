@@ -284,8 +284,8 @@ which this check does not read. Each `params` value must be a string, number,
 boolean or null; lists and objects are refused before any request.
 
 Successful calls return one MCP text block containing the server response as
-formatted JSON, or unchanged text when the HTTP response is not JSON, as in
-earlier versions. They also return `structuredContent`, the same response in
+formatted JSON, or unchanged text when the HTTP response is not JSON.
+They also return `structuredContent`, the same response in
 the shape each tool's `outputSchema` declares:
 
 | Tool | `structuredContent` |
@@ -299,7 +299,25 @@ A response that does not have that shape, such as text that is not JSON, is
 returned as `{"value": ...}`. Errors carry text only. A `SELECT` through
 `oc_sql` returns `{"kind":"select","columns":[...],"rows":[{...}]}`: only
 `kind: "select"` has `rows`, a NULL cell is an absent key, and numeric, date and
-time values arrive as strings.
+time values arrive as strings. A number that JavaScript cannot hold exactly, such
+as the `BIGINT` 9007199254740993, also arrives as a string of its exact digits,
+in the text block and in `structuredContent`; other numbers stay numbers.
+
+A number in `params` beyond 9007199254740991 in size (2^53 - 1) is refused before
+any request, because it may already have been rounded when this server read it.
+To send such an integer, including one a tool returned as a string:
+
+- `oc_sql`: pass the digits as a string and convert it in the statement, for
+  example `WHERE id = CAST($1 AS BIGINT)` with `"params": ["9007199254740993"]`.
+  Without the conversion the database refuses to compare a string with an integer
+  column.
+- `oc_cypher`: write the digits in the query without quotes, or pass them as a
+  string and convert it, for example `WHERE n.id = toInteger($id)`. **A string
+  alone does not match an integer: the query finds nothing, and no error says so.**
+
+A column can therefore hold numbers in some rows and strings in others, and a
+program that calculates with them must accept both. A fraction with more digits
+than JavaScript holds is still rounded in `params`.
 
 The `originchain://schemas` resource makes the same `GET $OC_URL/schemas` request and
 returns its JSON with MIME type `application/json`. A host must explicitly read
