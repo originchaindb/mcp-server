@@ -10,7 +10,7 @@ npm run build
 node examples/client.mjs --help
 ```
 
-Set `OC_URL` and `OC_TOKEN` in the process environment: `OC_URL` is your database's address, copied from Connect and used exactly as shown, and `OC_TOKEN` is an access token from Access tokens. Local loopback HTTP is supported for testing. Keep credentials out of source and shell history.
+Set `OC_URL` and `OC_TOKEN` in the process environment: `OC_URL` is your database's address, copied from Connect and used exactly as shown, and `OC_TOKEN` is the database key from Connect on Free and Shared. On Dedicated, use a scoped access token for your database identity. See the [setup guide](https://originchaindb.com/docs/integrations/mcp/) for the applicable method. Local loopback HTTP is supported for testing. Keep credentials out of source and shell history.
 
 ```sh
 node examples/client.mjs sql

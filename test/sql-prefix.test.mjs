@@ -84,7 +84,7 @@ test('advertised tool set excludes the removed service and rejects it before HTT
   const { client, requests } = await connect(t, true);
   const tools = await client.listTools();
   assert.deepEqual(tools.tools.map(tool => tool.name).sort(), [
-    'oc_cypher', 'oc_fts_search', 'oc_list_schemas', 'oc_sql', 'oc_vector_topk',
+    'oc_cypher', 'oc_describe_schema', 'oc_fts_search', 'oc_list_schemas', 'oc_sql', 'oc_vector_topk',
   ]);
   const result = await client.callTool({ name: 'oc_ask', arguments: { nl: 'fixture query' } });
   assert.equal(result.isError, true);

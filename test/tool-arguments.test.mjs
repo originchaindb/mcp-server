@@ -111,6 +111,6 @@ test('control: names that only contain dots stay inside OC_URL, encoded', { time
   }
   assert.equal(requests.length, 12);
   for (const request of requests) assert.ok(request.url.startsWith(`${ADDRESS_PATH}/`), request.url);
-  assert.ok(requests.some(r => r.url === `${ADDRESS_PATH}/fts/docs/..%2Fx?q=x&limit=20`));
+  assert.ok(requests.some(r => r.url === `${ADDRESS_PATH}/fts/docs/..%2Fx?q=x&k=20`));
   assert.ok(requests.some(r => r.url === `${ADDRESS_PATH}/vector/%252e%252e/topk`));
 });

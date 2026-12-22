@@ -260,8 +260,8 @@ test('advertised tool and resource descriptions show only the application path',
       ...Object.values(tool.outputSchema?.properties ?? {}).map(p => p.description)]),
     ...resources.flatMap(resource => [resource.name, resource.description]),
   ].filter(Boolean);
-  assert.equal(tools.length, 5);
-  assert.ok(texts.length >= 5 * 3 + resources.length, 'titles and descriptions were collected');
+  assert.equal(tools.length, 6);
+  assert.ok(texts.length >= 6 * 3 + resources.length, 'titles and descriptions were collected');
   assert.ok(texts.some(text => text.includes('$OC_URL/cypher')), 'the graph tool names its application path');
   assert.ok(texts.some(text => text.includes('$OC_URL/sql')), 'the SQL tool names its application path');
   for (const text of texts) assert.deepEqual(descriptionProblems(text), [], text);
