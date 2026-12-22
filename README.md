@@ -89,7 +89,7 @@ neither, so it can be committed. If either is unset, the server refuses to start
     "originchaindb": {
       "type": "stdio",
       "command": "npx",
-      "args": ["--yes", "--package", "@originchain-db/mcp-server@0.4.0", "originchain-mcp"],
+      "args": ["--yes", "--package", "@originchain-db/mcp-server@0.4.1", "originchain-mcp"],
       "env": { "OC_URL": "${env:OC_URL}", "OC_TOKEN": "${env:OC_TOKEN}" }
     }
   }
@@ -154,7 +154,9 @@ Set your host's command to `originchain-mcp` and omit `args` for that installati
 Version 0.4.1 tightens `OC_MCP_READONLY=true`: earlier versions could forward a
 function call such as `nextval(...)` when an unusual control character stood
 before the bracket, and they ignored values such as `1` or `TRUE` without a
-warning. Version 0.4.0 adds the read-only graph tool `oc_cypher`, tool titles and
+warning. It also adds `oc_describe_schema`, applies the `limit` of `oc_fts_search`,
+keeps whole numbers beyond 2^53 - 1 exact, and gives `oc_sql` a schema that GitHub
+Copilot accepts. Version 0.4.0 adds the read-only graph tool `oc_cypher`, tool titles and
 annotations, and structured results, and makes `OC_MCP_READONLY=true` refuse
 every SQL statement this server cannot tell only reads (see
 [Permissions and limitations](#permissions-and-limitations)). Version 0.3.0
@@ -331,10 +333,10 @@ returned as `{"value": ...}`. Errors carry text only. A `SELECT` through
 `oc_sql` returns `{"kind":"select","columns":[...],"rows":[{...}]}`: only
 `kind: "select"` has `rows`, a NULL cell is either `null` or an absent key
 (`columns` names every column), and numeric, date and time values arrive as
-strings. A whole number beyond 9007199254740991 in size
-(2^53 - 1), such as the `BIGINT` 9007199254740993, and any other number that
-JavaScript cannot hold exactly, also arrive as a string of their exact digits, in
-the text block and in `structuredContent`; other numbers stay numbers.
+strings. A whole number beyond 9007199254740991 in size (2^53 - 1), such as the
+`BIGINT` 9007199254740993, and any other number that JavaScript cannot hold
+exactly, also arrive as a string of their exact digits, in the text block and in
+`structuredContent`; other numbers stay numbers.
 
 A number in `params` beyond 9007199254740991 in size (2^53 - 1) is refused before
 any request, because it may already have been rounded when this server read it.

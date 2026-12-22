@@ -29,8 +29,9 @@ const isObject = (value: unknown): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 // The text block is what every host reads: the response as formatted JSON, or unchanged
-// text when it is not JSON. A whole number beyond 2^53 - 1, or another number
-// JavaScript cannot hold exactly, is a string of its digits here and in structuredContent (see json.ts); 0.4.0 and earlier rounded it.
+// text when it is not JSON. A whole number beyond 2^53 - 1, or another number JavaScript
+// cannot hold exactly, is a string of its digits here and in structuredContent (see
+// json.ts); 0.4.0 and earlier rounded it.
 // structuredContent is the same response in the shape the tool's outputSchema
 // declares, for hosts that read it.
 function asResult(payload: unknown, structuredContent: JsonObject) {
