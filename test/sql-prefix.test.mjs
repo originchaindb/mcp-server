@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -109,6 +110,11 @@ for (const sql of [
   'SELECT s.nextval', 'SELECT s.NEXTVAL AS id', 'SELECT s . NextVal', 'SELECT app.s.nextval', 'SELECT v, s.nextval FROM fixture_only',
   // Names the database reads as one longer name, which could be a stored function's.
   'SELECT f$1count(v) FROM fixture_only', 'SELECT f\u0301count(v) FROM fixture_only', 'SELECT v ?sum(1) FROM fixture_only',
+  // Names of other functions that only look like the listed sum, min, rank and coalesce once folded.
+  'SELECT * FROM \u017fum(1)', 'SELECT * FROM m\u0131n(1)', 'SELECT * FROM ran\u212a(1)', 'SELECT coale\u017fce(v) FROM fixture_only',
+  // With "(+)" the database takes "//" and "#" for comments, so a name can stand on the line before its "(".
+  'SELECT f//\n(b.v) FROM a, b WHERE a.id = b.id//\n(+)', 'SELECT f#\n(b.v) FROM a, b WHERE a.id = b.id#\n(+)',
+  'SELECT 1INTO fixture_copy FROM fixture_only', 'SELECT v FROM fixture_only LIMIT 1FOR SHARE',
 ]) {
   test(`read-only mode refuses ${JSON.stringify(sql)}, which may write, before HTTP`, { timeout: 60000 }, async t => {
     const { client, requests } = await connect(t, true);
@@ -129,10 +135,22 @@ test('read-only mode still forwards names and values written in other scripts', 
   assert.deepEqual(requests, [{ method: 'POST', path: `${ADDRESS_PATH}/sql`, body: args }]);
 });
 
+test('the read check answers quickly on long statements', async () => {
+  // Each of these took from 5 seconds to minutes when a pattern was quadratic; 2 seconds leaves room for a slow machine.
+  // The packed workflow runs from a clean consumer, without a source build.
+  const { isReadOnlySql } = await import(process.env.MCP_SERVER_PACKAGE
+    ? pathToFileURL(resolve('node_modules/@originchain-db/mcp-server/dist/http.js')) : new URL('../dist/http.js', import.meta.url));
+  for (const [run, expected] of [['\u3000'.repeat(200000), true], ['a1'.repeat(200000), true], ['\u00e9'.repeat(200000), true], [' '.repeat(400000), true], ['.'.repeat(200000), true], ['?'.repeat(200000), true], ['$1'.repeat(200000), false]]) {
+    const started = performance.now();
+    assert.equal(isReadOnlySql(`SELECT v FROM a WHERE v = '${run}'`), expected, JSON.stringify(run.slice(0, 2)));
+    assert.ok(performance.now() - started < 2000, `${JSON.stringify(run.slice(0, 2))} took ${performance.now() - started} ms`);
+  }
+});
+
 test('read-only mode still forwards parameters beside operators, brackets and commas, and the ? operator', { timeout: 60000 }, async t => {
   // Control for the refusals above: `$1` is a parameter unless it continues a name.
   const { client, requests } = await connect(t, true);
-  const args = { sql: "SELECT next_value, count(*) FROM a WHERE x=$1 AND y IN ($2,$3) AND data ? 'k' GROUP BY next_value LIMIT $4", params: [1, 2, 3, 4] };
+  const args = { sql: "SELECT next_value, count(*) FROM a WHERE x=$1 AND y IN ($2,$3) AND data ? 'k' AND url LIKE '%?id=%' GROUP BY next_value LIMIT $4", params: [1, 2, 3, 4] };
   const result = await client.callTool({ name: 'oc_sql', arguments: args });
   assert.notEqual(result.isError, true, result.content[0].text);
   assert.deepEqual(requests, [{ method: 'POST', path: `${ADDRESS_PATH}/sql`, body: args }]);

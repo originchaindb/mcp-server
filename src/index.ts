@@ -128,7 +128,7 @@ const SQL_READ_ONLY_REFUSAL =
   "OC_MCP_READONLY=true: oc_sql is read-only and forwards only a single plain SELECT that this server can tell only reads. " +
   "It refuses a second statement, a comment, a quoted identifier or dollar quote, the words INTO, FOR, WITH, INSERT, UPDATE, " +
   "DELETE, MERGE, NEXTVAL, CURRVAL or SETVAL anywhere in the text (string literals included: put values in `params` and refer to them as $1, $2, ...), " +
-  "and any function outside a short list of built-in read-only functions.";
+  "any function outside a short list of built-in read-only functions, and a symbol or accented word directly before a bracket.";
 
 function sqlTool(readOnly: boolean) {
   return {
@@ -648,7 +648,7 @@ async function main() {
   const transport = new StdioServerTransport();
   await server.connect(transport);
   process.stderr.write(
-    `[originchain-mcp] ready; request timeout=${config.timeoutMs}ms\n`,
+    `[originchain-mcp] ready; request timeout=${config.timeoutMs}ms; oc_sql ${config.sqlReadOnly ? 'is read-only' : 'can write'}\n`,
   );
 }
 

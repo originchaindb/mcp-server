@@ -69,11 +69,13 @@ const READ_ONLY_CALLS = new Set([
  *   `UPDATE`, `DELETE` and `MERGE` appear nowhere in it;
  * - `nextval`, `currval` and `setval` appear nowhere in it, even inside a longer name: the database
  *   also reads `s.NEXTVAL`, with no "(", as a call that advances the sequence `s`;
- * - every name directly before "(" is in READ_ONLY_CALLS and is not schema-qualified,
- *   and no other non-ASCII character stands there. A name is read as far as the database reads it,
- *   accents and `$1` inside it included, and "?" directly before a letter is refused.
- * Words and names are compared the way the database folds them, so a letter that becomes
- * an ASCII one in upper case (dotless i, long s) does not hide a word.
+ * - it has no `(+)`, the Oracle outer join: the database reads such a statement by other comment rules;
+ * - every name directly before "(" is in READ_ONLY_CALLS, is not schema-qualified and does not touch a
+ *   "?" (the database drops the character after it), and no other non-ASCII character stands there.
+ *   A name is read as far as the database reads it, accents and a `$1` inside it included.
+ * Words are compared the way the database folds them, so a letter that becomes an ASCII one in upper
+ * case (dotless i, long s) does not hide a word. Names are compared with only A-Z folded: with those
+ * letters a name is another function's, never the built-in one's.
  * Words are matched anywhere in the text, string literals included, so a literal
  * can only make a statement count as a possible write, never as a read. The text
  * cannot show a write hidden behind a view, an operator or a cast; a 503 whose
@@ -82,16 +84,16 @@ const READ_ONLY_CALLS = new Set([
 export function isReadOnlySql(sql: string): boolean {
   if (/[^\P{Cc}\t\n\r]/u.test(sql)) return false;
   // A `$1` that continues a name (`f$1count`) is not a parameter: it stays, and the "$" is refused below.
-  const text = sql.toUpperCase().toLowerCase().replace(/;\s*$/, '')
-    .replace(/(?<![\p{Alphabetic}\p{M}\p{N}_$])\$\d+/gu, ' ');
-  if (!/^\s*select\s/i.test(text)) return false;
-  if (/[;"`$]|--|\/\*/.test(text)) return false;
-  if (/\b(into|for|with|insert|update|delete|merge)\b/i.test(text)) return false;
-  if (/nextval|currval|setval/.test(text)) return false;
-  if (/\?[\p{Alphabetic}\p{M}\p{N}_]/u.test(text)) return false;
-  if (/[^\x00-\x7f\p{L}\p{N}]\s*\(/u.test(text)) return false;
-  for (const call of text.matchAll(/(\.\s*)?([\p{Alphabetic}\p{M}\p{N}_]+)\s*\(/gu)) {
-    if (call[1] || !READ_ONLY_CALLS.has(call[2])) return false;
+  const text = sql.replace(/;\s*$/, '').replace(/(?<![\p{Alphabetic}\p{M}\p{N}_$])\$\d+/gu, ' ');
+  const words = text.toUpperCase().toLowerCase();
+  if (!/^\s*select\s/.test(words)) return false;
+  if (/[;"`$]|--|\/\*|\(\s*\+\s*\)/.test(words)) return false;
+  if (/(?<![a-z_])(into|for|with|insert|update|delete|merge)\b/.test(words)) return false;
+  if (/nextval|currval|setval/.test(words)) return false;
+  // The patterns below take linear time on a long run of letters or spaces; keep it so.
+  if (/[^\x00-\x7f\p{L}\p{N}][\t\n\r ]*\(/u.test(text)) return false;
+  for (const call of text.matchAll(/(\.\s*|\?)?(?<![\p{Alphabetic}\p{M}\p{N}_])([\p{Alphabetic}\p{M}\p{N}_]+)\s*\(/gu)) {
+    if (call[1] || !READ_ONLY_CALLS.has(call[2].replace(/[A-Z]/g, letter => letter.toLowerCase()))) return false;
   }
   return true;
 }
