@@ -33,6 +33,7 @@ const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: 
 const WRITES = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false };
 const READ_TOOLS = {
   oc_list_schemas: 'List schemas',
+  oc_describe_schema: 'Describe a table',
   oc_vector_topk: 'Vector similarity search',
   oc_fts_search: 'Full-text search',
   oc_cypher: 'Read-only graph query',
@@ -40,7 +41,7 @@ const READ_TOOLS = {
 
 test('every tool has a title and sets all four annotation hints explicitly', { timeout }, async t => {
   const tools = await listTools(t);
-  assert.deepEqual(Object.keys(tools).sort(), ['oc_cypher', 'oc_fts_search', 'oc_list_schemas', 'oc_sql', 'oc_vector_topk']);
+  assert.deepEqual(Object.keys(tools).sort(), ['oc_cypher', 'oc_describe_schema', 'oc_fts_search', 'oc_list_schemas', 'oc_sql', 'oc_vector_topk']);
   for (const tool of Object.values(tools)) {
     assert.equal(typeof tool.title, 'string', tool.name);
     assert.equal(tool.annotations?.title, tool.title, tool.name);
@@ -76,9 +77,9 @@ test('OC_MCP_READONLY=true annotates oc_sql read-only and its description says s
   }
 });
 
-for (const value of ['TRUE', '1', 'yes', '']) {
+for (const value of ['false', '']) {
   test(`OC_MCP_READONLY=${JSON.stringify(value)} leaves oc_sql annotated as a write`, { timeout }, async t => {
-    // Control for the test above: only the exact value `true` switches the mode.
+    // Control for the test above: without the value `true` the mode is off.
     const { oc_sql } = await listTools(t, { OC_MCP_READONLY: value });
     assert.deepEqual(oc_sql.annotations, { title: 'Run SQL', ...WRITES });
   });

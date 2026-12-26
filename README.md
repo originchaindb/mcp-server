@@ -1,7 +1,8 @@
 # OriginChainDB MCP server
 
-Connect an MCP host to an OriginChainDB database through five tools: SQL,
-read-only graph queries, vector search, full-text search, and schema discovery.
+Connect an MCP host to an OriginChainDB database through six tools: SQL,
+read-only graph queries, vector search, full-text search, schema discovery, and
+one table's columns and types.
 The host starts this Node.js process and communicates over stdin/stdout. The
 process sends HTTPS requests to your database's address using the credential you supply.
 
@@ -47,11 +48,11 @@ Use Node.js 20 or later. The server is published on npm as
 
 ### One-click install
 
-[![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=originchaindb&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyItLXllcyIsIi0tcGFja2FnZSIsIkBvcmlnaW5jaGFpbi1kYi9tY3Atc2VydmVyQDAuNC4wIiwib3JpZ2luY2hhaW4tbWNwIl0sImVudiI6eyJPQ19VUkwiOiIke2VudjpPQ19VUkx9IiwiT0NfVE9LRU4iOiIke2VudjpPQ19UT0tFTn0ifX0%3D)
-[![Add to VS Code](https://img.shields.io/badge/VS_Code-Add_to_VS_Code-0098FF?logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522originchaindb%2522%252C%2522type%2522%253A%2522stdio%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522--yes%2522%252C%2522--package%2522%252C%2522%2540originchain-db%252Fmcp-server%25400.4.0%2522%252C%2522originchain-mcp%2522%255D%252C%2522env%2522%253A%257B%2522OC_URL%2522%253A%2522%2524%257Binput%253Aoc_url%257D%2522%252C%2522OC_TOKEN%2522%253A%2522%2524%257Binput%253Aoc_token%257D%2522%257D%252C%2522inputs%2522%253A%255B%257B%2522type%2522%253A%2522promptString%2522%252C%2522id%2522%253A%2522oc_url%2522%252C%2522description%2522%253A%2522OC_URL%253A%2520the%2520database%2520address%252C%2520copied%2520from%2520Connect%2522%257D%252C%257B%2522type%2522%253A%2522promptString%2522%252C%2522id%2522%253A%2522oc_token%2522%252C%2522description%2522%253A%2522OC_TOKEN%253A%2520an%2520access%2520token%2520from%2520Access%2520tokens%2522%252C%2522password%2522%253Atrue%257D%255D%257D)
+[![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=originchaindb&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyItLXllcyIsIi0tcGFja2FnZSIsIkBvcmlnaW5jaGFpbi1kYi9tY3Atc2VydmVyQDAuNC4xIiwib3JpZ2luY2hhaW4tbWNwIl0sImVudiI6eyJPQ19VUkwiOiIke2VudjpPQ19VUkx9IiwiT0NfVE9LRU4iOiIke2VudjpPQ19UT0tFTn0ifX0%3D)
+[![Add to VS Code](https://img.shields.io/badge/VS_Code-Add_to_VS_Code-0098FF?logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522originchaindb%2522%252C%2522type%2522%253A%2522stdio%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522--yes%2522%252C%2522--package%2522%252C%2522%2540originchain-db%252Fmcp-server%25400.4.1%2522%252C%2522originchain-mcp%2522%255D%252C%2522env%2522%253A%257B%2522OC_URL%2522%253A%2522%2524%257Binput%253Aoc_url%257D%2522%252C%2522OC_TOKEN%2522%253A%2522%2524%257Binput%253Aoc_token%257D%2522%257D%252C%2522inputs%2522%253A%255B%257B%2522type%2522%253A%2522promptString%2522%252C%2522id%2522%253A%2522oc_url%2522%252C%2522description%2522%253A%2522OC_URL%253A%2520the%2520database%2520address%252C%2520copied%2520from%2520Connect%2522%257D%252C%257B%2522type%2522%253A%2522promptString%2522%252C%2522id%2522%253A%2522oc_token%2522%252C%2522description%2522%253A%2522OC_TOKEN%253A%2520an%2520access%2520token%2520from%2520Access%2520tokens%2522%252C%2522password%2522%253Atrue%257D%255D%257D)
 
 No link or command below contains a token or an address. Each one installs
-version 0.4.0 of the package.
+version 0.4.1 of the package.
 
 - **Cursor** adds the server with `OC_URL` and `OC_TOKEN` set to `${env:OC_URL}`
   and `${env:OC_TOKEN}`, which Cursor reads from the environment it was started
@@ -60,10 +61,14 @@ version 0.4.0 of the package.
 - **VS Code** opens the server's install page for you to review. The first time
   it starts the server, it asks for `OC_URL` and, as a hidden password,
   `OC_TOKEN`.
+  In VS Code 1.151, chats that run on the **Copilot** session target do not
+  receive a server that asks for values, or any server in your user settings that
+  contains `${...}`. For those chats, use
+  [the workspace file below](#vs-code-with-the-copilot-session-target).
 - **Claude Code**: set `OC_URL` and `OC_TOKEN` in your shell, then run:
 
 ```sh
-claude mcp add --env OC_URL="$OC_URL" --env OC_TOKEN="$OC_TOKEN" --transport stdio originchaindb -- npx --yes --package @originchain-db/mcp-server@0.4.0 originchain-mcp
+claude mcp add --env OC_URL="$OC_URL" --env OC_TOKEN="$OC_TOKEN" --transport stdio originchaindb -- npx --yes --package @originchain-db/mcp-server@0.4.1 originchain-mcp
 ```
 
 The shell substitutes both values, and Claude Code keeps them in its own
@@ -72,10 +77,29 @@ it in every project). In PowerShell, write `$env:OC_URL` and `$env:OC_TOKEN`
 instead. Maintainers regenerate these links for a new version with
 `node scripts/install-links.mjs`.
 
+### VS Code with the Copilot session target
+
+Set `OC_URL` and `OC_TOKEN` in the environment VS Code starts in, and save this as
+`.vscode/mcp.json` in your project. VS Code fills in both values; the file holds
+neither, so it can be committed. If either is unset, the server refuses to start.
+
+```jsonc
+{
+  "servers": {
+    "originchaindb": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["--yes", "--package", "@originchain-db/mcp-server@0.4.1", "originchain-mcp"],
+      "env": { "OC_URL": "${env:OC_URL}", "OC_TOKEN": "${env:OC_TOKEN}" }
+    }
+  }
+}
+```
+
 ### Any other host
 
 ```sh
-npx --yes --package @originchain-db/mcp-server@0.4.0 originchain-mcp
+npx --yes --package @originchain-db/mcp-server@0.4.1 originchain-mcp
 ```
 
 That command requires the environment variables below and waits for MCP
@@ -91,7 +115,7 @@ Connect, and the credential for your configuration described above.
   "mcpServers": {
     "originchaindb": {
       "command": "npx",
-      "args": ["--yes", "--package", "@originchain-db/mcp-server@0.4.0", "originchain-mcp"],
+      "args": ["--yes", "--package", "@originchain-db/mcp-server@0.4.1", "originchain-mcp"],
       "env": {
         "OC_URL": "paste your database's address from Connect",
         "OC_TOKEN": "database-key-or-scoped-access-token"
@@ -110,7 +134,7 @@ tool execution depend on the host's settings.
 For a preinstalled executable instead of a package download at launch:
 
 ```sh
-npm install --global @originchain-db/mcp-server@0.4.0
+npm install --global @originchain-db/mcp-server@0.4.1
 originchain-mcp
 ```
 
@@ -122,12 +146,17 @@ cd mcp-server
 npm ci
 npm test
 npm pack
-npx --yes --package ./originchain-db-mcp-server-0.4.0.tgz originchain-mcp
+npx --yes --package ./originchain-db-mcp-server-0.4.1.tgz originchain-mcp
 ```
 
 Set your host's command to `originchain-mcp` and omit `args` for that installation.
 
-Version 0.4.0 adds the read-only graph tool `oc_cypher`, tool titles and
+Version 0.4.1 tightens `OC_MCP_READONLY=true`: earlier versions could forward a
+function call such as `nextval(...)` when an unusual control character stood
+before the bracket, forwarded `SELECT s.nextval`, which advances the sequence `s`,
+and ignored values such as `1` or `TRUE` without a warning. It also adds `oc_describe_schema`, applies the `limit` of `oc_fts_search`,
+keeps whole numbers beyond 2^53 - 1 exact, and gives `oc_sql` a schema that GitHub
+Copilot accepts. Version 0.4.0 adds the read-only graph tool `oc_cypher`, tool titles and
 annotations, and structured results, and makes `OC_MCP_READONLY=true` refuse
 every SQL statement this server cannot tell only reads (see
 [Permissions and limitations](#permissions-and-limitations)). Version 0.3.0
@@ -142,7 +171,7 @@ refresh its tool list after upgrading.
 | `OC_TOKEN` | Yes | The database key for Free or Shared, or an eligible access token on Dedicated, sent unchanged as `Authorization: Bearer <OC_TOKEN>`. |
 | `OC_MCP_TIMEOUT_MS` | No | Deadline in milliseconds for each tool call or resource read, covering the HTTP request, the response-body read and, for a read, the one resend after a `503` with `Retry-After`. Default `60000`; integer range `1`–`2147483647`. |
 | `OC_ALLOW_INSECURE_HTTP` | No | Exactly `true` permits a non-loopback HTTP address. Otherwise HTTPS is required except for `localhost`, `127.0.0.1` and `[::1]`. |
-| `OC_MCP_READONLY` | No | Exactly `true` makes `oc_sql` read-only: it forwards only a single plain `SELECT` that this server can tell only reads. It changes only `oc_sql`; see [Permissions and limitations](#permissions-and-limitations). |
+| `OC_MCP_READONLY` | No | Exactly `true` makes `oc_sql` read-only: it forwards only a single plain `SELECT` that this server can tell only reads. It changes only `oc_sql`; see [Permissions and limitations](#permissions-and-limitations). `false` or empty leaves it off; any other value, such as `1` or `TRUE`, stops the server from starting. |
 
 On Dedicated, an access token reaches data only once its owner has a database identity on
 that database; until then every request returns 401 `unknown token`. Set the
@@ -182,16 +211,18 @@ Names and types are case-sensitive.
 | Tool | Required arguments | Optional arguments | HTTPS request |
 | --- | --- | --- | --- |
 | `oc_list_schemas` | None (`{}`) | None | `GET $OC_URL/schemas` |
-| `oc_sql` | `sql`: string | `params`: array of values for `$1`, `$2`, ... | `POST $OC_URL/sql` with `{ "sql": ..., "params": [...] }`; `params` is sent only when given. |
+| `oc_describe_schema` | `schema`: string, `table`: string | None | `GET $OC_URL/schemas`, then `POST $OC_URL/sql` with one fixed `SELECT` on `information_schema.columns` and `params` `[schema, table]`. `default` is sent as `public`, the name the catalog uses for that schema. |
+| `oc_sql` | `sql`: string | `params`: array of values for `$1`, `$2`, ...; each is a string, number, boolean, null, or an array of those | `POST $OC_URL/sql` with `{ "sql": ..., "params": [...] }`; `params` is sent only when given. |
 | `oc_cypher` | `cypher`: string | `params`: object of string, number, boolean or null values for `$name`; `default_schema`: string | `POST $OC_URL/cypher` with `{ "cypher": ..., "params": {...}, "read_only": true }`, plus `default_schema` when given. |
 | `oc_vector_topk` | `table`: string, `vector`: number array | `k`: positive integer (10), `mode`: `"fast"` or `"high_recall"` (`"high_recall"`) | `POST $OC_URL/vector/{table}/topk`; maps `vector` to `query` and sets `dim` to its length. |
-| `oc_fts_search` | `table`: string, `field`: string, `query`: string | `limit`: positive integer (20) | `GET $OC_URL/fts/{table}/{field}?q=...&limit=...` |
+| `oc_fts_search` | `table`: string, `field`: string, `query`: string | `limit`: positive integer (20) | `GET $OC_URL/fts/{table}/{field}?q=...&k=...`; maps `limit` to `k`, which keeps the first matches in document-id order (not ranked). |
 
 The only credential on each request is `Authorization: Bearer <OC_TOKEN>`; no
 other identity header is sent.
 
-Only `oc_sql` uses the documented access path, `$OC_URL/sql`. The graph,
-schema, vector and full-text tools call other paths at the same address with
+Only `oc_sql` uses the documented access path alone, `$OC_URL/sql`. The graph,
+schema, vector and full-text tools, and the first request of
+`oc_describe_schema`, call other paths at the same address with
 the same token; whether every database accepts an access token on those paths
 has not been verified yet.
 
@@ -206,6 +237,7 @@ and to decide when to ask before running it:
 | `oc_vector_topk` | Vector similarity search | `true` | `false` | `true` | `false` |
 | `oc_fts_search` | Full-text search | `true` | `false` | `true` | `false` |
 | `oc_list_schemas` | List schemas | `true` | `false` | `true` | `false` |
+| `oc_describe_schema` | Describe a table | `true` | `false` | `true` | `false` |
 
 Annotations are hints to the host, not permissions: the token's database
 permissions decide what each request may do.
@@ -250,6 +282,9 @@ For an existing table with indexed text, a full-text call looks like:
 Table names, indexed fields and vector dimensions depend on
 your database. The FTS tool does not expose a search-mode argument, so it uses
 the engine's default mode; do not assume its results contain BM25 scores.
+That mode does not rank: the tool returns the first `limit` matches in
+document-id order, and nothing in the answer says that more exist. If exactly
+`limit` matches come back (20 when you omit it), more may match; raise `limit`.
 
 A graph query reads with `MATCH`, `OPTIONAL MATCH`, `WITH`, `UNWIND` and
 `RETURN` (with `WHERE`, `ORDER BY`, `SKIP` and `LIMIT`), and `CALL { ... }`
@@ -281,8 +316,8 @@ which this check does not read. Each `params` value must be a string, number,
 boolean or null; lists and objects are refused before any request.
 
 Successful calls return one MCP text block containing the server response as
-formatted JSON, or unchanged text when the HTTP response is not JSON, as in
-earlier versions. They also return `structuredContent`, the same response in
+formatted JSON, or unchanged text when the HTTP response is not JSON.
+They also return `structuredContent`, the same response in
 the shape each tool's `outputSchema` declares:
 
 | Tool | `structuredContent` |
@@ -291,12 +326,34 @@ the shape each tool's `outputSchema` declares:
 | `oc_vector_topk` | `{"hits": [{"id": ..., "score": ...}, ...]}` |
 | `oc_fts_search` | `{"result": ...}`, the search response, whose shape depends on the default search mode. |
 | `oc_list_schemas` | `{"schemas": [...]}` |
+| `oc_describe_schema` | `{"schema": ..., "table": ..., "columns": [{"name": ..., "data_type": ..., "udt_name": ..., "nullable": ...}, ...]}`. The text block is the same object. A table that `oc_list_schemas` does not list is an error: it is missing, is a view, or this token cannot see it. |
 
 A response that does not have that shape, such as text that is not JSON, is
 returned as `{"value": ...}`. Errors carry text only. A `SELECT` through
 `oc_sql` returns `{"kind":"select","columns":[...],"rows":[{...}]}`: only
-`kind: "select"` has `rows`, a NULL cell is an absent key, and numeric, date and
-time values arrive as strings.
+`kind: "select"` has `rows`, a NULL cell is either `null` or an absent key
+(`columns` names every column), and numeric, date and time values arrive as
+strings. A whole number beyond 9007199254740991 in size (2^53 - 1), such as the
+`BIGINT` 9007199254740993, and any other number that JavaScript cannot hold
+exactly, also arrive as a string of their exact digits, in the text block and in
+`structuredContent`; other numbers stay numbers.
+
+A number in `params` beyond 9007199254740991 in size (2^53 - 1) is refused before
+any request, because it may already have been rounded when this server read it.
+To send such an integer, including one a tool returned as a string:
+
+- `oc_sql`: pass the digits as a string and convert it in the statement, for
+  example `WHERE id = CAST($1 AS BIGINT)` with `"params": ["9007199254740993"]`.
+  Without the conversion the database refuses to compare a string with an integer
+  column.
+- `oc_cypher`: write the digits in the query without quotes, or pass them as a
+  string and convert it, for example `WHERE n.id = toInteger($id)`. **A string
+  alone does not match an integer: the query finds nothing, and no error says so.**
+
+A `BIGINT` column can therefore hold numbers in some rows and, beyond that size,
+strings in others, and a program that calculates with them must accept both. A decimal with more
+than 15 digits may still be rounded in `params`, without an error, because this
+server cannot tell that it was. In `oc_sql`, pass it as a string.
 
 The `originchain://schemas` resource makes the same `GET $OC_URL/schemas` request and
 returns its JSON with MIME type `application/json`. A host must explicitly read
@@ -314,9 +371,12 @@ statement that passes the conservative check this server also uses to decide
 whether a statement may be resent (see
 [Deadlines and cancellation](#deadlines-and-cancellation)): a single plain
 `SELECT` with no second statement, comment, quoted identifier or dollar quote,
-none of the words `INTO`, `FOR`, `WITH`, `INSERT`, `UPDATE`, `DELETE` or `MERGE`
-anywhere in its text, and no function outside a short list of built-in
-read-only functions. Put values in `params`, which the check does not read.
+no control character other than tab and newline, none of the words `INTO`,
+`FOR`, `WITH`, `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `NEXTVAL`, `CURRVAL` or
+`SETVAL` anywhere in its text, no `(+)` or `@@`, no `SELECT * FROM` a function,
+and no function name outside a short list of built-in read-only functions. Text such as `'Price € (EUR)'` or `'café (Paris)'`
+looks like a call to the check and is refused too. Put values in `params`, which
+the check does not read.
 Everything else is refused before any request, including reads the check cannot
 tell from writes, such as a `WITH` query or a quoted column name. Before 0.4.0
 this setting checked only the `SELECT` prefix and forwarded, for example,
@@ -347,14 +407,15 @@ the HTTP request; its configured deadline still applies.
 rolled back.** The engine may already have executed it. The only automatic
 retry is one resend of a **read** after HTTP 503 with a `Retry-After` in whole
 seconds, sent only if the wait fits inside the deadline. A read is
-`oc_list_schemas`, `oc_cypher`, `oc_vector_topk`, `oc_fts_search`, the schema
+`oc_list_schemas`, `oc_describe_schema`, `oc_cypher`, `oc_vector_topk`, `oc_fts_search`, the schema
 resource, and an `oc_sql` statement that is a single plain `SELECT`. The
 database can return the same 503 for a write that it has already applied, so an
 `oc_sql` statement is never resent unless it starts with `SELECT`, is the only
 statement, has no comment, quoted identifier or dollar quote, does not contain
-the words `INTO`, `FOR`, `WITH`, `INSERT`, `UPDATE`, `DELETE` or `MERGE` (even
-inside a string), and calls no function outside a short list of built-in
-read-only functions. A 503 whose body says the request was applied
+the words `INTO`, `FOR`, `WITH`, `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `NEXTVAL`,
+`CURRVAL` or `SETVAL` (even inside a string), calls no function outside a short
+list of built-in read-only functions, and meets the other conditions of
+`OC_MCP_READONLY=true` in [Permissions and limitations](#permissions-and-limitations). A 503 whose body says the request was applied
 (`"applied_locally": true`) is never resent. Timeouts, cancellations, a 503
 without `Retry-After` and every other error are never retried. Inspect the
 operation's outcome before deciding whether to submit it again.
