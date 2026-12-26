@@ -374,7 +374,7 @@ whether a statement may be resent (see
 no control character other than tab and newline, none of the words `INTO`,
 `FOR`, `WITH`, `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `NEXTVAL`, `CURRVAL` or
 `SETVAL` anywhere in its text, no `(+)` or `@@`, no `SELECT * FROM` a function,
-and no function outside a short list of built-in read-only functions. Text such as `'Price € (EUR)'` or `'café (Paris)'`
+and no function name outside a short list of built-in read-only functions. Text such as `'Price € (EUR)'` or `'café (Paris)'`
 looks like a call to the check and is refused too. Put values in `params`, which
 the check does not read.
 Everything else is refused before any request, including reads the check cannot
@@ -413,8 +413,9 @@ database can return the same 503 for a write that it has already applied, so an
 `oc_sql` statement is never resent unless it starts with `SELECT`, is the only
 statement, has no comment, quoted identifier or dollar quote, does not contain
 the words `INTO`, `FOR`, `WITH`, `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `NEXTVAL`,
-`CURRVAL` or `SETVAL` (even inside a string), and calls no function outside a short list of built-in
-read-only functions. A 503 whose body says the request was applied
+`CURRVAL` or `SETVAL` (even inside a string), calls no function outside a short
+list of built-in read-only functions, and meets the other conditions of
+`OC_MCP_READONLY=true` in [Permissions and limitations](#permissions-and-limitations). A 503 whose body says the request was applied
 (`"applied_locally": true`) is never resent. Timeouts, cancellations, a 503
 without `Retry-After` and every other error are never retried. Inspect the
 operation's outcome before deciding whether to submit it again.
