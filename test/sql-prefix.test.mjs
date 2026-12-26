@@ -105,6 +105,10 @@ for (const sql of [
   "SELECT nextval\u200b('s') AS n", 'SELECT 1\u0000', 'SELECT\u0085 1',
   // Letters that become ASCII ones in upper case, and the backtick some dialects quote names with.
   'SELECT * \u0131nto fixture_copy FROM fixture_only', 'SELECT \u0131n\u017fert FROM fixture_only', 'SELECT `nextval`(1)',
+  // The Oracle spelling of a sequence call has no "(": each of these advances the sequence.
+  'SELECT s.nextval', 'SELECT s.NEXTVAL AS id', 'SELECT s . NextVal', 'SELECT app.s.nextval', 'SELECT v, s.nextval FROM fixture_only',
+  // Names the database reads as one longer name, which could be a stored function's.
+  'SELECT f$1count(v) FROM fixture_only', 'SELECT f\u0301count(v) FROM fixture_only', 'SELECT v ?sum(1) FROM fixture_only',
 ]) {
   test(`read-only mode refuses ${JSON.stringify(sql)}, which may write, before HTTP`, { timeout: 60000 }, async t => {
     const { client, requests } = await connect(t, true);
@@ -120,6 +124,15 @@ test('read-only mode still forwards names and values written in other scripts', 
   // Control for the refusals above: non-ASCII text alone is not a reason to refuse.
   const { client, requests } = await connect(t, true);
   const args = { sql: "SELECT pr\u00e9nom,\r\n\tcount(*) FROM clients WHERE ville IN ('Z\u00fcrich', '\u6771\u4eac') GROUP BY pr\u00e9nom" };
+  const result = await client.callTool({ name: 'oc_sql', arguments: args });
+  assert.notEqual(result.isError, true, result.content[0].text);
+  assert.deepEqual(requests, [{ method: 'POST', path: `${ADDRESS_PATH}/sql`, body: args }]);
+});
+
+test('read-only mode still forwards parameters beside operators, brackets and commas, and the ? operator', { timeout: 60000 }, async t => {
+  // Control for the refusals above: `$1` is a parameter unless it continues a name.
+  const { client, requests } = await connect(t, true);
+  const args = { sql: "SELECT next_value, count(*) FROM a WHERE x=$1 AND y IN ($2,$3) AND data ? 'k' GROUP BY next_value LIMIT $4", params: [1, 2, 3, 4] };
   const result = await client.callTool({ name: 'oc_sql', arguments: args });
   assert.notEqual(result.isError, true, result.content[0].text);
   assert.deepEqual(requests, [{ method: 'POST', path: `${ADDRESS_PATH}/sql`, body: args }]);

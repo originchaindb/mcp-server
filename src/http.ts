@@ -67,8 +67,11 @@ const READ_ONLY_CALLS = new Set([
  *   U+0085, as a space, and JavaScript's `\s` does not;
  * - the words `INTO` (creates a table), `FOR` (row locks), `WITH`, `INSERT`,
  *   `UPDATE`, `DELETE` and `MERGE` appear nowhere in it;
+ * - `nextval`, `currval` and `setval` appear nowhere in it, even inside a longer name: the database
+ *   also reads `s.NEXTVAL`, with no "(", as a call that advances the sequence `s`;
  * - every name directly before "(" is in READ_ONLY_CALLS and is not schema-qualified,
- *   and no other non-ASCII character stands there.
+ *   and no other non-ASCII character stands there. A name is read as far as the database reads it,
+ *   accents and `$1` inside it included, and "?" directly before a letter is refused.
  * Words and names are compared the way the database folds them, so a letter that becomes
  * an ASCII one in upper case (dotless i, long s) does not hide a word.
  * Words are matched anywhere in the text, string literals included, so a literal
@@ -78,12 +81,16 @@ const READ_ONLY_CALLS = new Set([
  */
 export function isReadOnlySql(sql: string): boolean {
   if (/[^\P{Cc}\t\n\r]/u.test(sql)) return false;
-  const text = sql.toUpperCase().toLowerCase().replace(/;\s*$/, '').replace(/\$\d+/g, ' ');
+  // A `$1` that continues a name (`f$1count`) is not a parameter: it stays, and the "$" is refused below.
+  const text = sql.toUpperCase().toLowerCase().replace(/;\s*$/, '')
+    .replace(/(?<![\p{Alphabetic}\p{M}\p{N}_$])\$\d+/gu, ' ');
   if (!/^\s*select\s/i.test(text)) return false;
   if (/[;"`$]|--|\/\*/.test(text)) return false;
   if (/\b(into|for|with|insert|update|delete|merge)\b/i.test(text)) return false;
+  if (/nextval|currval|setval/.test(text)) return false;
+  if (/\?[\p{Alphabetic}\p{M}\p{N}_]/u.test(text)) return false;
   if (/[^\x00-\x7f\p{L}\p{N}]\s*\(/u.test(text)) return false;
-  for (const call of text.matchAll(/(\.\s*)?([\p{L}\p{N}_]+)\s*\(/gu)) {
+  for (const call of text.matchAll(/(\.\s*)?([\p{Alphabetic}\p{M}\p{N}_]+)\s*\(/gu)) {
     if (call[1] || !READ_ONLY_CALLS.has(call[2])) return false;
   }
   return true;

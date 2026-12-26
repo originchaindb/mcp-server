@@ -127,7 +127,7 @@ const listResult = (key: string, items: JsonObject, description: string) => ({
 const SQL_READ_ONLY_REFUSAL =
   "OC_MCP_READONLY=true: oc_sql is read-only and forwards only a single plain SELECT that this server can tell only reads. " +
   "It refuses a second statement, a comment, a quoted identifier or dollar quote, the words INTO, FOR, WITH, INSERT, UPDATE, " +
-  "DELETE or MERGE anywhere in the text (string literals included: put values in `params` and refer to them as $1, $2, ...), " +
+  "DELETE, MERGE, NEXTVAL, CURRVAL or SETVAL anywhere in the text (string literals included: put values in `params` and refer to them as $1, $2, ...), " +
   "and any function outside a short list of built-in read-only functions.";
 
 function sqlTool(readOnly: boolean) {
@@ -135,7 +135,7 @@ function sqlTool(readOnly: boolean) {
     name: "oc_sql",
     ...(readOnly ? titled("Run read-only SQL", READS) : titled("Run SQL", WRITES)),
     description: readOnly
-      ? "Run a read-only SQL query against the OriginChainDB database (POST $OC_URL/sql). OC_MCP_READONLY=true is set, so this tool is read-only: it forwards only a single plain SELECT that this server can tell only reads, and refuses anything else before sending it (a second statement, a comment, a quoted identifier, the words INTO, FOR, WITH, INSERT, UPDATE, DELETE or MERGE anywhere in the text, or a function outside a short list of built-in read-only functions). Put values in `params` and refer to them as $1, $2, ... in `sql`. The access token's database permissions still decide what may be read. Returns {\"kind\":\"select\",\"columns\":[...],\"rows\":[...]}. A query is resent once after a 503 with Retry-After."
+      ? "Run a read-only SQL query against the OriginChainDB database (POST $OC_URL/sql). OC_MCP_READONLY=true is set, so this tool is read-only: it forwards only a single plain SELECT that this server can tell only reads, and refuses anything else before sending it (a second statement, a comment, a quoted identifier, the words INTO, FOR, WITH, INSERT, UPDATE, DELETE, MERGE, NEXTVAL, CURRVAL or SETVAL anywhere in the text, or a function outside a short list of built-in read-only functions). Put values in `params` and refer to them as $1, $2, ... in `sql`. The access token's database permissions still decide what may be read. Returns {\"kind\":\"select\",\"columns\":[...],\"rows\":[...]}. A query is resent once after a 503 with Retry-After."
       : "Run a SQL statement against the OriginChainDB database (POST $OC_URL/sql). This tool forwards statements, including writes; the access token's database permissions govern what is allowed. Put values in `params` and refer to them as $1, $2, ... in `sql`. Returns the database response as JSON; a SELECT returns {\"kind\":\"select\",\"columns\":[...],\"rows\":[...]}. Only a single plain SELECT is resent, once, after a 503 with Retry-After; any other statement is never resent. With OC_MCP_READONLY=true this tool is read-only.",
     inputSchema: {
       type: "object",

@@ -153,8 +153,8 @@ Set your host's command to `originchain-mcp` and omit `args` for that installati
 
 Version 0.4.1 tightens `OC_MCP_READONLY=true`: earlier versions could forward a
 function call such as `nextval(...)` when an unusual control character stood
-before the bracket, and they ignored values such as `1` or `TRUE` without a
-warning. It also adds `oc_describe_schema`, applies the `limit` of `oc_fts_search`,
+before the bracket, forwarded `SELECT s.nextval`, which advances the sequence `s`,
+and ignored values such as `1` or `TRUE` without a warning. It also adds `oc_describe_schema`, applies the `limit` of `oc_fts_search`,
 keeps whole numbers beyond 2^53 - 1 exact, and gives `oc_sql` a schema that GitHub
 Copilot accepts. Version 0.4.0 adds the read-only graph tool `oc_cypher`, tool titles and
 annotations, and structured results, and makes `OC_MCP_READONLY=true` refuse
@@ -372,8 +372,8 @@ whether a statement may be resent (see
 [Deadlines and cancellation](#deadlines-and-cancellation)): a single plain
 `SELECT` with no second statement, comment, quoted identifier or dollar quote,
 no control character other than tab and newline, none of the words `INTO`,
-`FOR`, `WITH`, `INSERT`, `UPDATE`, `DELETE` or `MERGE` anywhere in its text, and
-no function outside a short list of built-in read-only functions. Put values in `params`, which the check does not read.
+`FOR`, `WITH`, `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `NEXTVAL`, `CURRVAL` or
+`SETVAL` anywhere in its text, and no function outside a short list of built-in read-only functions. Put values in `params`, which the check does not read.
 Everything else is refused before any request, including reads the check cannot
 tell from writes, such as a `WITH` query or a quoted column name. Before 0.4.0
 this setting checked only the `SELECT` prefix and forwarded, for example,
@@ -409,8 +409,8 @@ resource, and an `oc_sql` statement that is a single plain `SELECT`. The
 database can return the same 503 for a write that it has already applied, so an
 `oc_sql` statement is never resent unless it starts with `SELECT`, is the only
 statement, has no comment, quoted identifier or dollar quote, does not contain
-the words `INTO`, `FOR`, `WITH`, `INSERT`, `UPDATE`, `DELETE` or `MERGE` (even
-inside a string), and calls no function outside a short list of built-in
+the words `INTO`, `FOR`, `WITH`, `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `NEXTVAL`,
+`CURRVAL` or `SETVAL` (even inside a string), and calls no function outside a short list of built-in
 read-only functions. A 503 whose body says the request was applied
 (`"applied_locally": true`) is never resent. Timeouts, cancellations, a 503
 without `Retry-After` and every other error are never retried. Inspect the
