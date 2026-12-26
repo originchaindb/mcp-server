@@ -114,6 +114,8 @@ for (const sql of [
   'SELECT * FROM \u017fum(1)', 'SELECT * FROM m\u0131n(1)', 'SELECT * FROM ran\u212a(1)', 'SELECT coale\u017fce(v) FROM fixture_only',
   // With "(+)" the database takes "//" and "#" for comments, so a name can stand on the line before its "(".
   'SELECT f//\n(b.v) FROM a, b WHERE a.id = b.id//\n(+)', 'SELECT f#\n(b.v) FROM a, b WHERE a.id = b.id#\n(+)',
+  // The database makes a function call of `@@`, and runs a stored table function, which may bear a listed name, in this one shape.
+  'SELECT * FROM @@spid', 'SELECT upper@@version', 'SELECT * FROM date_trunc(1)', 'SELECT ALL *\nFROM\tround ($1)',
   'SELECT 1INTO fixture_copy FROM fixture_only', 'SELECT v FROM fixture_only LIMIT 1FOR SHARE',
 ]) {
   test(`read-only mode refuses ${JSON.stringify(sql)}, which may write, before HTTP`, { timeout: 60000 }, async t => {
@@ -140,7 +142,7 @@ test('the read check answers quickly on long statements', async () => {
   // The packed workflow runs from a clean consumer, without a source build.
   const { isReadOnlySql } = await import(process.env.MCP_SERVER_PACKAGE
     ? pathToFileURL(resolve('node_modules/@originchain-db/mcp-server/dist/http.js')) : new URL('../dist/http.js', import.meta.url));
-  for (const [run, expected] of [['\u3000'.repeat(200000), true], ['a1'.repeat(200000), true], ['\u00e9'.repeat(200000), true], [' '.repeat(400000), true], ['.'.repeat(200000), true], ['?'.repeat(200000), true], ['$1'.repeat(200000), false]]) {
+  for (const [run, expected] of [['\u3000'.repeat(200000), true], ['a1'.repeat(200000), true], ['\u00e9'.repeat(200000), true], [' '.repeat(400000), true], ['.'.repeat(200000), true], ['?'.repeat(200000), true], ['$1'.repeat(200000), false], ['* from x'.repeat(100000), true], ['*from'.repeat(200000), true]]) {
     const started = performance.now();
     assert.equal(isReadOnlySql(`SELECT v FROM a WHERE v = '${run}'`), expected, JSON.stringify(run.slice(0, 2)));
     assert.ok(performance.now() - started < 2000, `${JSON.stringify(run.slice(0, 2))} took ${performance.now() - started} ms`);
@@ -151,6 +153,15 @@ test('read-only mode still forwards parameters beside operators, brackets and co
   // Control for the refusals above: `$1` is a parameter unless it continues a name.
   const { client, requests } = await connect(t, true);
   const args = { sql: "SELECT next_value, count(*) FROM a WHERE x=$1 AND y IN ($2,$3) AND data ? 'k' AND url LIKE '%?id=%' GROUP BY next_value LIMIT $4", params: [1, 2, 3, 4] };
+  const result = await client.callTool({ name: 'oc_sql', arguments: args });
+  assert.notEqual(result.isError, true, result.content[0].text);
+  assert.deepEqual(requests, [{ method: 'POST', path: `${ADDRESS_PATH}/sql`, body: args }]);
+});
+
+test('read-only mode still forwards SELECT * from tables and subqueries, and FROM inside a function', { timeout: 60000 }, async t => {
+  // Control for the refusals above: only `* FROM name(` is refused.
+  const { client, requests } = await connect(t, true);
+  const args = { sql: "SELECT *, 2*(v) FROM (SELECT * FROM a WHERE (v > 1)) x WHERE extract(year FROM date_trunc('month', d)) = 2026 AND v IS DISTINCT FROM coalesce(w, 1)" };
   const result = await client.callTool({ name: 'oc_sql', arguments: args });
   assert.notEqual(result.isError, true, result.content[0].text);
   assert.deepEqual(requests, [{ method: 'POST', path: `${ADDRESS_PATH}/sql`, body: args }]);

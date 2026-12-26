@@ -373,8 +373,8 @@ whether a statement may be resent (see
 `SELECT` with no second statement, comment, quoted identifier or dollar quote,
 no control character other than tab and newline, none of the words `INTO`,
 `FOR`, `WITH`, `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `NEXTVAL`, `CURRVAL` or
-`SETVAL` anywhere in its text, no `(+)`, and no function outside a short list of
-built-in read-only functions. Text such as `'Price € (EUR)'` or `'café (Paris)'`
+`SETVAL` anywhere in its text, no `(+)` or `@@`, no `SELECT * FROM` a function,
+and no function outside a short list of built-in read-only functions. Text such as `'Price € (EUR)'` or `'café (Paris)'`
 looks like a call to the check and is refused too. Put values in `params`, which
 the check does not read.
 Everything else is refused before any request, including reads the check cannot

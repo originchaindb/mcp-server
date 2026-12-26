@@ -128,7 +128,8 @@ const SQL_READ_ONLY_REFUSAL =
   "OC_MCP_READONLY=true: oc_sql is read-only and forwards only a single plain SELECT that this server can tell only reads. " +
   "It refuses a second statement, a comment, a quoted identifier or dollar quote, the words INTO, FOR, WITH, INSERT, UPDATE, " +
   "DELETE, MERGE, NEXTVAL, CURRVAL or SETVAL anywhere in the text (string literals included: put values in `params` and refer to them as $1, $2, ...), " +
-  "any function outside a short list of built-in read-only functions, and a symbol or accented word directly before a bracket.";
+  "any function outside a short list of built-in read-only functions, SELECT * FROM a function, `@@`, `(+)`, " +
+  "a control character, and a non-ASCII symbol or accented word directly before a bracket.";
 
 function sqlTool(readOnly: boolean) {
   return {

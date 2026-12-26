@@ -70,12 +70,15 @@ const READ_ONLY_CALLS = new Set([
  * - `nextval`, `currval` and `setval` appear nowhere in it, even inside a longer name: the database
  *   also reads `s.NEXTVAL`, with no "(", as a call that advances the sequence `s`;
  * - it has no `(+)`, the Oracle outer join: the database reads such a statement by other comment rules;
+ * - it has no `@@`: the database turns `@@spid` into a function call before it reads the statement;
+ * - it is not `SELECT * FROM name(...)`, the one shape in which the database runs a stored table
+ *   function: such a function can advance a sequence, and can have the name of a built-in one;
  * - every name directly before "(" is in READ_ONLY_CALLS, is not schema-qualified and does not touch a
  *   "?" (the database drops the character after it), and no other non-ASCII character stands there.
  *   A name is read as far as the database reads it, accents and a `$1` inside it included.
  * Words are compared the way the database folds them, so a letter that becomes an ASCII one in upper
- * case (dotless i, long s) does not hide a word. Names are compared with only A-Z folded: with those
- * letters a name is another function's, never the built-in one's.
+ * case (dotless i, long s) does not hide a word. Names are compared with only A-Z folded, so such a
+ * letter never makes another function's name a listed one.
  * Words are matched anywhere in the text, string literals included, so a literal
  * can only make a statement count as a possible write, never as a read. The text
  * cannot show a write hidden behind a view, an operator or a cast; a 503 whose
@@ -87,7 +90,7 @@ export function isReadOnlySql(sql: string): boolean {
   const text = sql.replace(/;\s*$/, '').replace(/(?<![\p{Alphabetic}\p{M}\p{N}_$])\$\d+/gu, ' ');
   const words = text.toUpperCase().toLowerCase();
   if (!/^\s*select\s/.test(words)) return false;
-  if (/[;"`$]|--|\/\*|\(\s*\+\s*\)/.test(words)) return false;
+  if (/[;"`$]|--|\/\*|\(\s*\+\s*\)|@@|\*\s*from\s+[^\s(),;]+\s*\(/.test(words)) return false;
   if (/(?<![a-z_])(into|for|with|insert|update|delete|merge)\b/.test(words)) return false;
   if (/nextval|currval|setval/.test(words)) return false;
   // The patterns below take linear time on a long run of letters or spaces; keep it so.
