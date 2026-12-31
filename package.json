@@ -1,8 +1,8 @@
 {
   "name": "@originchain-db/mcp-server",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "mcpName": "io.github.originchaindb/mcp-server",
-  "description": "Model Context Protocol (MCP) server for OriginChain — exposes SQL, read-only graph, vector, full-text, and schema tools to Claude Desktop, Cursor, and any MCP-aware AI IDE.",
+  "description": "Model Context Protocol (MCP) server for OriginChainDB — exposes SQL, read-only graph, vector, full-text, schema, and zero-credential documentation tools to Claude Desktop, Cursor, VS Code, and any MCP-aware AI IDE.",
   "license": "MIT",
   "type": "module",
   "main": "dist/index.js",

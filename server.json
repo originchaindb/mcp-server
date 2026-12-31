@@ -2,19 +2,19 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.originchaindb/mcp-server",
   "title": "OriginChainDB",
-  "description": "SQL, read-only graph, vector and full-text search tools for an OriginChainDB database.",
+  "description": "SQL, graph, vector, full-text search, and live docs tools for an OriginChainDB database.",
   "repository": {
     "url": "https://github.com/originchaindb/mcp-server",
     "source": "github",
     "id": "1272111399"
   },
-  "version": "0.4.1",
+  "version": "0.5.0",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@originchain-db/mcp-server",
-      "version": "0.4.1",
+      "version": "0.5.0",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"

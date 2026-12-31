@@ -40,6 +40,7 @@ same token.
 | [`examples/`](examples/) | Runnable MCP client for SQL, full-text, vector and schema tools. |
 | [`scripts/`](scripts/) | Preview verification, publication tooling, the registry entry check and the install-link generator. |
 | [`server.json`](server.json) | This server's entry for the MCP Registry; see [Publishing](PUBLISHING.md). |
+| [`smithery.yaml`](smithery.yaml), [`glama.json`](glama.json) | Directory discovery manifests for Smithery and Glama MCP directories. |
 | [`.github/workflows/`](.github/workflows/) | Source, installed-package and release checks. |
 
 Start with the [runnable examples](examples/README.md). For setup, tests and package checks, see [Contributing](CONTRIBUTING.md).
@@ -51,11 +52,11 @@ Use Node.js 20 or later. The server is published on npm as
 
 ### One-click install
 
-[![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=originchaindb&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyItLXllcyIsIi0tcGFja2FnZSIsIkBvcmlnaW5jaGFpbi1kYi9tY3Atc2VydmVyQDAuNC4xIiwib3JpZ2luY2hhaW4tbWNwIl0sImVudiI6eyJPQ19VUkwiOiIke2VudjpPQ19VUkx9IiwiT0NfVE9LRU4iOiIke2VudjpPQ19UT0tFTn0ifX0%3D)
-[![Add to VS Code](https://img.shields.io/badge/VS_Code-Add_to_VS_Code-0098FF?logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522originchaindb%2522%252C%2522type%2522%253A%2522stdio%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522--yes%2522%252C%2522--package%2522%252C%2522%2540originchain-db%252Fmcp-server%25400.4.1%2522%252C%2522originchain-mcp%2522%255D%252C%2522env%2522%253A%257B%2522OC_URL%2522%253A%2522%2524%257Binput%253Aoc_url%257D%2522%252C%2522OC_TOKEN%2522%253A%2522%2524%257Binput%253Aoc_token%257D%2522%257D%252C%2522inputs%2522%253A%255B%257B%2522type%2522%253A%2522promptString%2522%252C%2522id%2522%253A%2522oc_url%2522%252C%2522description%2522%253A%2522OC_URL%253A%2520the%2520database%2520address%252C%2520copied%2520from%2520Connect%2522%257D%252C%257B%2522type%2522%253A%2522promptString%2522%252C%2522id%2522%253A%2522oc_token%2522%252C%2522description%2522%253A%2522OC_TOKEN%253A%2520an%2520access%2520token%2520from%2520Access%2520tokens%2522%252C%2522password%2522%253Atrue%257D%255D%257D)
+[![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=originchaindb&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyItLXllcyIsIi0tcGFja2FnZSIsIkBvcmlnaW5jaGFpbi1kYi9tY3Atc2VydmVyQDAuNS4wIiwib3JpZ2luY2hhaW4tbWNwIl0sImVudiI6eyJPQ19VUkwiOiIke2VudjpPQ19VUkx9IiwiT0NfVE9LRU4iOiIke2VudjpPQ19UT0tFTn0ifX0%3D)
+[![Add to VS Code](https://img.shields.io/badge/VS_Code-Add_to_VS_Code-0098FF?logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522originchaindb%2522%252C%2522type%2522%253A%2522stdio%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522--yes%2522%252C%2522--package%2522%252C%2522%2540originchain-db%252Fmcp-server%25400.5.0%2522%252C%2522originchain-mcp%2522%255D%252C%2522env%2522%253A%257B%2522OC_URL%2522%253A%2522%2524%257Binput%253Aoc_url%257D%2522%252C%2522OC_TOKEN%2522%253A%2522%2524%257Binput%253Aoc_token%257D%2522%257D%252C%2522inputs%2522%253A%255B%257B%2522type%2522%253A%2522promptString%2522%252C%2522id%2522%253A%2522oc_url%2522%252C%2522description%2522%253A%2522OC_URL%253A%2520the%2520database%2520address%252C%2520copied%2520from%2520Connect%2522%257D%252C%257B%2522type%2522%253A%2522promptString%2522%252C%2522id%2522%253A%2522oc_token%2522%252C%2522description%2522%253A%2522OC_TOKEN%253A%2520an%2520access%2520token%2520from%2520Access%2520tokens%2522%252C%2522password%2522%253Atrue%257D%255D%257D)
 
 No link or command below contains a token or an address. Each one installs
-version 0.4.1 of the package.
+version 0.5.0 of the package.
 
 - **Cursor** adds the server with `OC_URL` and `OC_TOKEN` set to `${env:OC_URL}`
   and `${env:OC_TOKEN}`, which Cursor reads from the environment it was started
@@ -71,7 +72,7 @@ version 0.4.1 of the package.
 - **Claude Code**: set `OC_URL` and `OC_TOKEN` in your shell, then run:
 
 ```sh
-claude mcp add --env OC_URL="$OC_URL" --env OC_TOKEN="$OC_TOKEN" --transport stdio originchaindb -- npx --yes --package @originchain-db/mcp-server@0.4.1 originchain-mcp
+claude mcp add --env OC_URL="$OC_URL" --env OC_TOKEN="$OC_TOKEN" --transport stdio originchaindb -- npx --yes --package @originchain-db/mcp-server@0.5.0 originchain-mcp
 ```
 
 The shell substitutes both values, and Claude Code keeps them in its own
@@ -92,7 +93,7 @@ neither, so it can be committed. Setting only one of the two stops startup; omit
     "originchaindb": {
       "type": "stdio",
       "command": "npx",
-      "args": ["--yes", "--package", "@originchain-db/mcp-server@0.4.1", "originchain-mcp"],
+      "args": ["--yes", "--package", "@originchain-db/mcp-server@0.5.0", "originchain-mcp"],
       "env": { "OC_URL": "${env:OC_URL}", "OC_TOKEN": "${env:OC_TOKEN}" }
     }
   }
@@ -102,7 +103,7 @@ neither, so it can be committed. Setting only one of the two stops startup; omit
 ### Any other host
 
 ```sh
-npx --yes --package @originchain-db/mcp-server@0.4.1 originchain-mcp
+npx --yes --package @originchain-db/mcp-server@0.5.0 originchain-mcp
 ```
 
 That command requires the environment variables below and waits for MCP
@@ -118,7 +119,7 @@ Connect, and the credential for your configuration described above.
   "mcpServers": {
     "originchaindb": {
       "command": "npx",
-      "args": ["--yes", "--package", "@originchain-db/mcp-server@0.4.1", "originchain-mcp"],
+      "args": ["--yes", "--package", "@originchain-db/mcp-server@0.5.0", "originchain-mcp"],
       "env": {
         "OC_URL": "paste your database's address from Connect",
         "OC_TOKEN": "database-key-or-scoped-access-token"
@@ -137,7 +138,7 @@ tool execution depend on the host's settings.
 For a preinstalled executable instead of a package download at launch:
 
 ```sh
-npm install --global @originchain-db/mcp-server@0.4.1
+npm install --global @originchain-db/mcp-server@0.5.0
 originchain-mcp
 ```
 
@@ -149,12 +150,12 @@ cd mcp-server
 npm ci
 npm test
 npm pack
-npx --yes --package ./originchain-db-mcp-server-0.4.1.tgz originchain-mcp
+npx --yes --package ./originchain-db-mcp-server-0.5.0.tgz originchain-mcp
 ```
 
 Set your host's command to `originchain-mcp` and omit `args` for that installation.
 
-Version 0.4.1 tightens `OC_MCP_READONLY=true`: earlier versions could forward a
+Version 0.5.0 adds zero-credential documentation tools (`oc_docs_search` and `oc_docs_read`) that search and fetch raw Markdown pages and `llms-*.txt` corpora from `https://originchaindb.com` even when `OC_URL` and `OC_TOKEN` are omitted, plus directory discovery manifests (`smithery.yaml` and `glama.json`). Version 0.4.1 tightens `OC_MCP_READONLY=true`: earlier versions could forward a
 function call such as `nextval(...)` when an unusual control character stood
 before the bracket, forwarded `SELECT s.nextval`, which advances the sequence `s`,
 and ignored values such as `1` or `TRUE` without a warning. It also adds `oc_describe_schema`, applies the `limit` of `oc_fts_search`,
@@ -439,7 +440,7 @@ migration guides, and architecture blueprints in two complementary ways:
 
 ```sh
   # Zero-credential documentation-only registration in Claude Code:
-  claude mcp add --transport stdio originchaindb-docs -- npx --yes --package @originchain-db/mcp-server@0.4.1 originchain-mcp
+  claude mcp add --transport stdio originchaindb-docs -- npx --yes --package @originchain-db/mcp-server@0.5.0 originchain-mcp
 ```
 
 - **`CLAUDE.md` corpus pointers**: add the relevant corpus URLs to your project's `CLAUDE.md` so Claude Code loads the right reference for your workload:

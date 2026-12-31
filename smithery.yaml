@@ -1,0 +1,29 @@
+# Smithery MCP Directory configuration (https://smithery.ai/docs/config)
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      ocUrl:
+        type: string
+        description: "Your OriginChainDB database address copied from Connect. Omit both ocUrl and ocToken to run in zero-credential documentation mode (oc_docs_search and oc_docs_read)."
+      ocToken:
+        type: string
+        description: "Database key or scoped access token from Access tokens."
+      ocMcpReadonly:
+        type: boolean
+        description: "When true, oc_sql only forwards a single plain read-only SELECT statement."
+  commandFunction: |-
+    (config) => {
+      const env = {};
+      if (config && config.ocUrl) env.OC_URL = config.ocUrl;
+      if (config && config.ocToken) env.OC_TOKEN = config.ocToken;
+      if (config && typeof config.ocMcpReadonly === 'boolean') {
+        env.OC_MCP_READONLY = String(config.ocMcpReadonly);
+      }
+      return {
+        command: 'npx',
+        args: ['--yes', '--package', '@originchain-db/mcp-server@0.5.0', 'originchain-mcp'],
+        env
+      };
+    }
