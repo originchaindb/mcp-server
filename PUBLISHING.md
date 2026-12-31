@@ -22,7 +22,7 @@ fields of `server.json`, the README's install commands and links,
 `.github/workflows/test.yml`.
 
 ```sh
-npm version 0.4.1 --no-git-tag-version   # package.json and package-lock.json
+npm version 0.5.0 --no-git-tag-version   # package.json and package-lock.json
 npm run install-links                    # paste the new links into the README
 npm test                                 # fails on any version left behind
 npm run check:server-json -- --live      # server.json against the live registry schema
@@ -47,7 +47,7 @@ before the registry will accept `server.json`. Publish the version to npm, then
 confirm:
 
 ```sh
-npm view @originchain-db/mcp-server@0.4.1 mcpName
+npm view @originchain-db/mcp-server@0.5.0 mcpName
 # io.github.originchaindb/mcp-server
 ```
 
