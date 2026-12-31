@@ -1,10 +1,13 @@
 # OriginChainDB MCP server
 
-Connect an MCP host to an OriginChainDB database through six tools: SQL,
-read-only graph queries, vector search, full-text search, schema discovery, and
-one table's columns and types.
+Connect an MCP host to an OriginChainDB database and official OriginChainDB
+documentation through eight tools: SQL, read-only graph queries, vector search,
+full-text search, schema discovery, one table's columns and types,
+documentation search, and raw Markdown / `llms-*.txt` corpus reading.
 The host starts this Node.js process and communicates over stdin/stdout. The
-process sends HTTPS requests to your database's address using the credential you supply.
+process sends database HTTPS requests to your database's address using the
+credential you supply, and fetches public documentation exclusively from
+`https://originchaindb.com` without sending credentials.
 
 ### Choose a local credential
 
@@ -81,7 +84,7 @@ instead. Maintainers regenerate these links for a new version with
 
 Set `OC_URL` and `OC_TOKEN` in the environment VS Code starts in, and save this as
 `.vscode/mcp.json` in your project. VS Code fills in both values; the file holds
-neither, so it can be committed. If either is unset, the server refuses to start.
+neither, so it can be committed. Setting only one of the two stops startup; omitting both starts zero-credential documentation mode (`oc_docs_search` and `oc_docs_read`).
 
 ```jsonc
 {
@@ -167,8 +170,8 @@ refresh its tool list after upgrading.
 
 | Variable | Required | Value |
 | --- | --- | --- |
-| `OC_URL` | Yes | Your database's address, copied from Connect. Use it exactly as shown: the server appends each tool's path, such as `/sql`, and never builds, edits or parses the address. A trailing slash is ignored. |
-| `OC_TOKEN` | Yes | The database key for Free or Shared, or an eligible access token on Dedicated, sent unchanged as `Authorization: Bearer <OC_TOKEN>`. |
+| `OC_URL` | Yes (database tools) | Your database's address, copied from Connect. Use it exactly as shown: the server appends each tool's path, such as `/sql`, and never builds, edits or parses the address. A trailing slash is ignored. Omit both `OC_URL` and `OC_TOKEN` to run in zero-credential documentation mode (`oc_docs_search` and `oc_docs_read` only). |
+| `OC_TOKEN` | Yes (database tools) | The database key for Free or Shared, or an eligible access token on Dedicated, sent unchanged as `Authorization: Bearer <OC_TOKEN>`. Never sent to `https://originchaindb.com` documentation requests. |
 | `OC_MCP_TIMEOUT_MS` | No | Deadline in milliseconds for each tool call or resource read, covering the HTTP request, the response-body read and, for a read, the one resend after a `503` with `Retry-After`. Default `60000`; integer range `1`–`2147483647`. |
 | `OC_ALLOW_INSECURE_HTTP` | No | Exactly `true` permits a non-loopback HTTP address. Otherwise HTTPS is required except for `localhost`, `127.0.0.1` and `[::1]`. |
 | `OC_MCP_READONLY` | No | Exactly `true` makes `oc_sql` read-only: it forwards only a single plain `SELECT` that this server can tell only reads. It changes only `oc_sql`; see [Permissions and limitations](#permissions-and-limitations). `false` or empty leaves it off; any other value, such as `1` or `TRUE`, stops the server from starting. |
@@ -216,9 +219,13 @@ Names and types are case-sensitive.
 | `oc_cypher` | `cypher`: string | `params`: object of string, number, boolean or null values for `$name`; `default_schema`: string | `POST $OC_URL/cypher` with `{ "cypher": ..., "params": {...}, "read_only": true }`, plus `default_schema` when given. |
 | `oc_vector_topk` | `table`: string, `vector`: number array | `k`: positive integer (10), `mode`: `"fast"` or `"high_recall"` (`"high_recall"`) | `POST $OC_URL/vector/{table}/topk`; maps `vector` to `query` and sets `dim` to its length. |
 | `oc_fts_search` | `table`: string, `field`: string, `query`: string | `limit`: positive integer (20) | `GET $OC_URL/fts/{table}/{field}?q=...&k=...`; maps `limit` to `k`, which keeps the first matches in document-id order (not ranked). |
+| `oc_docs_search` | `query`: string | `modality`: `"all"`, `"sql"`, `"vector"`, `"elasticsearch"`, `"fts"`, `"graph"`, `"api"`, `"blueprints"`, `"migration"` or `"sdk-cli"` (`"all"`); `limit`: integer `1`–`25` (`8`) | `GET https://originchaindb.com/pagefind/directory.json` (15-minute in-memory cache, `15000` ms timeout, optional `docs-search.json` enrichment and offline handbook fallback; no credentials sent). |
+| `oc_docs_read` | `path_or_corpus`: string | `max_chars`: integer `1000`–`120000` (`40000`), `section_query`: string | `GET https://originchaindb.com/docs/{slug}/index.md` (with HTML-to-text fallback on `GET https://originchaindb.com/docs/{slug}` if `.md` returns `404`) or `GET https://originchaindb.com/{corpus}`; no credentials sent. |
 
-The only credential on each request is `Authorization: Bearer <OC_TOKEN>`; no
-other identity header is sent.
+The only credential on each database request is `Authorization: Bearer <OC_TOKEN>`; no
+other identity header is sent. Documentation tools (`oc_docs_search` and `oc_docs_read`)
+work with or without `OC_URL` and `OC_TOKEN`, pin every request to
+`https://originchaindb.com`, refuse redirects, and never forward `OC_TOKEN`.
 
 Only `oc_sql` uses the documented access path alone, `$OC_URL/sql`. The graph,
 schema, vector and full-text tools, and the first request of
@@ -238,6 +245,8 @@ and to decide when to ask before running it:
 | `oc_fts_search` | Full-text search | `true` | `false` | `true` | `false` |
 | `oc_list_schemas` | List schemas | `true` | `false` | `true` | `false` |
 | `oc_describe_schema` | Describe a table | `true` | `false` | `true` | `false` |
+| `oc_docs_search` | Search OriginChainDB docs | `true` | `false` | `true` | `false` |
+| `oc_docs_read` | Read OriginChainDB doc | `true` | `false` | `true` | `false` |
 
 Annotations are hints to the host, not permissions: the token's database
 permissions decide what each request may do.
@@ -315,6 +324,34 @@ property names included. Pass a value that contains such a word in `params`,
 which this check does not read. Each `params` value must be a string, number,
 boolean or null; lists and objects are refused before any request.
 
+Search official OriginChainDB documentation by feature, modality, or endpoint
+to discover the exact `slug`, then read the Markdown page or an `llms-*.txt`
+corpus:
+
+```json
+{
+  "name": "oc_docs_search",
+  "arguments": {
+    "query": "hnsw recall",
+    "modality": "vector",
+    "limit": 5
+  }
+}
+```
+
+Pass the returned `slug` (or one of the nine `llms*.txt` corpus names) to
+`oc_docs_read`, optionally filtering headings with `section_query`:
+
+```json
+{
+  "name": "oc_docs_read",
+  "arguments": {
+    "path_or_corpus": "vector/hnsw",
+    "max_chars": 20000
+  }
+}
+```
+
 Successful calls return one MCP text block containing the server response as
 formatted JSON, or unchanged text when the HTTP response is not JSON.
 They also return `structuredContent`, the same response in
@@ -327,6 +364,8 @@ the shape each tool's `outputSchema` declares:
 | `oc_fts_search` | `{"result": ...}`, the search response, whose shape depends on the default search mode. |
 | `oc_list_schemas` | `{"schemas": [...]}` |
 | `oc_describe_schema` | `{"schema": ..., "table": ..., "columns": [{"name": ..., "data_type": ..., "udt_name": ..., "nullable": ...}, ...]}`. The text block is the same object. A table that `oc_list_schemas` does not list is an error: it is missing, is a view, or this token cannot see it. |
+| `oc_docs_search` | `{"query": ..., "modality": ..., "source": "live" \| "fallback", "hits": [{"slug": ..., "title": ..., "url": ..., "markdown_url": ..., "endpoint"?: ..., "modality": ...}, ...]}` |
+| `oc_docs_read` | `{"path_or_corpus": ..., "title": ..., "url": ..., "markdown_url": ..., "fetched_url": ..., "format": "markdown" \| "html_fallback" \| "llms_txt", "truncated": ..., "total_chars": ..., "headings": [...], "content": ...}` |
 
 A response that does not have that shape, such as text that is not JSON, is
 returned as `{"value": ...}`. Errors carry text only. A `SELECT` through
@@ -358,6 +397,68 @@ server cannot tell that it was. In `oc_sql`, pass it as a string.
 The `originchain://schemas` resource makes the same `GET $OC_URL/schemas` request and
 returns its JSON with MIME type `application/json`. A host must explicitly read
 or attach it; listing the resource does not load schemas into every assistant.
+
+## OriginChainDB documentation and `llms.txt` corpora for AI IDEs
+
+AI coding assistants can look up OriginChainDB syntax, data-model APIs,
+migration guides, and architecture blueprints in two complementary ways:
+
+1. **Built-in MCP documentation tools (`oc_docs_search` and `oc_docs_read`)**:
+   available automatically in this MCP server alongside your database tools, or
+   in **zero-credential mode** when `OC_URL` and `OC_TOKEN` are both omitted.
+   Every documentation request is strictly pinned over HTTPS to
+   `https://originchaindb.com` without redirects or credential headers.
+2. **Official `llms.txt` and focused `llms-*.txt` corpora**: nine plain-text
+   Markdown corpora published at `https://originchaindb.com` that you can pass
+   to `oc_docs_read` or register directly in Cursor `@Docs`, Claude Code, and
+   Context7.
+
+### Official `llms*.txt` corpora
+
+| Corpus name (`path_or_corpus`) | URL | Scope |
+| --- | --- | --- |
+| `llms.txt` | `https://originchaindb.com/llms.txt` | Compact master index linking OriginChainDB product pages, documentation sections, and focused corpora. |
+| `llms-core.txt` | `https://originchaindb.com/llms-core.txt` | Product overview, multimodal engine architecture, configurations, pricing, and solutions. |
+| `llms-comparisons.txt` | `https://originchaindb.com/llms-comparisons.txt` | Side-by-side database comparisons against PostgreSQL, Pinecone, Qdrant, Weaviate, Milvus, MongoDB, Supabase, Neon, and Aerospike. |
+| `llms-docs-quickstart.txt` | `https://originchaindb.com/llms-docs-quickstart.txt` | Developer quickstart, `OC_URL` and `OC_TOKEN` connection model, MCP server, SDKs, and deployment overview. |
+| `llms-sql.txt` | `https://originchaindb.com/llms-sql.txt` | SQL reference, parameterized statements, transactions, constraints, views, and wire dialect compatibility. |
+| `llms-vector.txt` | `https://originchaindb.com/llms-vector.txt` | Vector similarity search (`topk`), HNSW, IVF, IVF-PQ, quantization, embeddings, and RAG retrieval patterns. |
+| `llms-graph.txt` | `https://originchaindb.com/llms-graph.txt` | Graph data modeling, read/write openCypher patterns, traversals, Bolt driver usage, and graph algorithms. |
+| `llms-search.txt` | `https://originchaindb.com/llms-search.txt` | Ranked BM25 full-text search, phrase search, and the Elasticsearch-compatible search and aggregation DSL. |
+| `llms-api-sdk-cli.txt` | `https://originchaindb.com/llms-api-sdk-cli.txt` | HTTP API endpoints, authentication, official SDKs (8 languages), CLI commands, and MCP integration. |
+
+### Add to Cursor (`@Docs`)
+
+1. Open **Cursor Settings → Features → Docs** (or type `@Docs` in Chat / Composer and choose **Add new doc**).
+2. Paste `https://originchaindb.com/llms.txt` for the full documentation index, or register any focused modality corpus from the table above (for example `https://originchaindb.com/llms-sql.txt`, `https://originchaindb.com/llms-vector.txt`, or `https://originchaindb.com/llms-graph.txt`) and name it `OriginChainDB`.
+3. Reference `@OriginChainDB` in Chat or Composer. When this MCP server is installed, Cursor can also call `oc_docs_search` and `oc_docs_read` on demand for exact `/docs/<slug>/index.md` pages.
+
+### Add to Claude Code
+
+- **Zero-credential MCP docs lookup** (no database required): register the server without `OC_URL` or `OC_TOKEN` so `oc_docs_search` and `oc_docs_read` are always available:
+
+```sh
+  # Zero-credential documentation-only registration in Claude Code:
+  claude mcp add --transport stdio originchaindb-docs -- npx --yes --package @originchain-db/mcp-server@0.4.1 originchain-mcp
+```
+
+- **`CLAUDE.md` corpus pointers**: add the relevant corpus URLs to your project's `CLAUDE.md` so Claude Code loads the right reference for your workload:
+
+```markdown
+## OriginChainDB documentation
+- Index: https://originchaindb.com/llms.txt
+- Quickstart & API: https://originchaindb.com/llms-docs-quickstart.txt
+- SQL: https://originchaindb.com/llms-sql.txt
+- Vector & RAG: https://originchaindb.com/llms-vector.txt
+- Graph & openCypher: https://originchaindb.com/llms-graph.txt
+- Full-text & Elasticsearch API: https://originchaindb.com/llms-search.txt
+- HTTP API, SDKs & CLI: https://originchaindb.com/llms-api-sdk-cli.txt
+```
+
+### Add to Context7
+
+- When using Context7 in your IDE or agent setup, add or request `https://originchaindb.com/llms.txt` as the primary OriginChainDB documentation index, or point topic-specific lookups to the focused corpora (`https://originchaindb.com/llms-docs-quickstart.txt`, `https://originchaindb.com/llms-sql.txt`, `https://originchaindb.com/llms-vector.txt`, `https://originchaindb.com/llms-graph.txt`, `https://originchaindb.com/llms-search.txt`, `https://originchaindb.com/llms-api-sdk-cli.txt`, `https://originchaindb.com/llms-core.txt`, and `https://originchaindb.com/llms-comparisons.txt`).
+- Alongside Context7, agents connected to `@originchain-db/mcp-server` can call `oc_docs_search` with a `modality` filter and `oc_docs_read` with `section_query` to retrieve individual `/docs/<slug>/index.md` pages directly from `https://originchaindb.com`.
 
 ## Permissions and limitations
 

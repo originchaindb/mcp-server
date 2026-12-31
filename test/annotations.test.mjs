@@ -34,6 +34,8 @@ const WRITES = { readOnlyHint: false, destructiveHint: true, idempotentHint: fal
 const READ_TOOLS = {
   oc_list_schemas: 'List schemas',
   oc_describe_schema: 'Describe a table',
+  oc_docs_search: 'Search OriginChainDB docs',
+  oc_docs_read: 'Read OriginChainDB doc',
   oc_vector_topk: 'Vector similarity search',
   oc_fts_search: 'Full-text search',
   oc_cypher: 'Read-only graph query',
@@ -41,7 +43,10 @@ const READ_TOOLS = {
 
 test('every tool has a title and sets all four annotation hints explicitly', { timeout }, async t => {
   const tools = await listTools(t);
-  assert.deepEqual(Object.keys(tools).sort(), ['oc_cypher', 'oc_describe_schema', 'oc_fts_search', 'oc_list_schemas', 'oc_sql', 'oc_vector_topk']);
+  assert.deepEqual(Object.keys(tools).sort(), [
+    'oc_cypher', 'oc_describe_schema', 'oc_docs_read', 'oc_docs_search',
+    'oc_fts_search', 'oc_list_schemas', 'oc_sql', 'oc_vector_topk',
+  ]);
   for (const tool of Object.values(tools)) {
     assert.equal(typeof tool.title, 'string', tool.name);
     assert.equal(tool.annotations?.title, tool.title, tool.name);

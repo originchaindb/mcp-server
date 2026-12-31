@@ -14,15 +14,17 @@ const hostConfigs = examples.filter(example => example.mcpServers);
 assert.equal(hostConfigs.length, 1, 'one mcpServers example');
 const config = hostConfigs[0].mcpServers.originchaindb;
 assert.equal(config.command, 'npx');
-// Every other JSON example is a tools/call, run below against the fixture.
+// Every other JSON example is a tools/call, run or schema-checked below against the fixture.
 const toolCalls = examples.filter(example => example !== hostConfigs[0]);
 assert.ok(toolCalls.every(call => typeof call.name === 'string' && typeof call.arguments === 'object'), 'tool call examples');
-assert.deepEqual(toolCalls.map(call => call.name).sort(), ['oc_cypher', 'oc_fts_search', 'oc_sql', 'oc_sql']);
+assert.deepEqual(toolCalls.map(call => call.name).sort(), ['oc_cypher', 'oc_docs_read', 'oc_docs_search', 'oc_fts_search', 'oc_sql', 'oc_sql']);
 const sqlExample = toolCalls.find(call => call.name === 'oc_sql' && !call.arguments.params);
 const sqlParamsExample = toolCalls.find(call => call.name === 'oc_sql' && call.arguments.params);
 const ftsExample = toolCalls.find(call => call.name === 'oc_fts_search');
 const graphExample = toolCalls.find(call => call.name === 'oc_cypher');
-assert.ok(sqlExample && sqlParamsExample, 'a SQL example with and one without params');
+const docsSearchExample = toolCalls.find(call => call.name === 'oc_docs_search');
+const docsReadExample = toolCalls.find(call => call.name === 'oc_docs_read');
+assert.ok(sqlExample && sqlParamsExample && docsSearchExample && docsReadExample, 'SQL and docs examples present');
 const VERSION = '0.4.1';
 // The README installs the published package; the packed variant runs that same command against the packed archive.
 const PACKAGE_SPEC = `@originchain-db/mcp-server@${VERSION}`;
@@ -110,10 +112,16 @@ let client;
 try {
   client = start(); await initialize(client); ok('README stdio command and version handshake');
   const tools = await client.request('tools/list');
-  assert.deepEqual(tools.tools.map(t => t.name).sort(), ['oc_cypher','oc_describe_schema','oc_fts_search','oc_list_schemas','oc_sql','oc_vector_topk']);
-  ok('six advertised tool names');
+  assert.deepEqual(tools.tools.map(t => t.name).sort(), [
+    'oc_cypher','oc_describe_schema','oc_docs_read','oc_docs_search',
+    'oc_fts_search','oc_list_schemas','oc_sql','oc_vector_topk',
+  ]);
+  ok('eight advertised tool names');
   const hints = Object.fromEntries(tools.tools.map(t => [t.name, t.annotations?.readOnlyHint]));
-  assert.deepEqual(hints, {oc_sql:false,oc_cypher:true,oc_describe_schema:true,oc_fts_search:true,oc_list_schemas:true,oc_vector_topk:true});
+  assert.deepEqual(hints, {
+    oc_sql:false,oc_cypher:true,oc_describe_schema:true,oc_docs_read:true,
+    oc_docs_search:true,oc_fts_search:true,oc_list_schemas:true,oc_vector_topk:true,
+  });
   assert.ok(tools.tools.every(t => t.outputSchema?.type === 'object')); ok('annotations and output schemas advertised');
   let result = await client.request('tools/call', sqlExample);
   assert.deepEqual(textPayload(result).rows, [{ value: 42 }]); checkLast('/sql','POST',{sql:'SELECT 42 AS value'});

@@ -12,7 +12,14 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 
 import { readConfig } from './config.js';
-import { HttpStatusError, createHttpClient, isReadOnlySql } from './http.js';
+import {
+  DOCS_MODALITIES,
+  OFFICIAL_LLM_CORPORA,
+  type DocsModalityFilter,
+  readOriginChainDbDoc,
+  searchOriginChainDbDocs,
+} from './docs.js';
+import { type Effect, HttpStatusError, createHttpClient, isReadOnlySql } from './http.js';
 import { mayBeRounded } from './json.js';
 
 const config = (() => {
@@ -22,7 +29,15 @@ const config = (() => {
     process.exit(1);
   }
 })();
-const ocFetch = createHttpClient(config);
+const dbClient = config.url !== undefined ? createHttpClient(config) : undefined;
+const DB_CREDENTIALS_REQUIRED =
+  "OC_URL and OC_TOKEN are required for database tools; set OC_URL to your database's address from Connect and OC_TOKEN to an access token from Access tokens (documentation tools oc_docs_search and oc_docs_read work without credentials)";
+function ocFetch(
+  method: 'GET' | 'POST', path: string, effect: Effect, body?: unknown, signal?: AbortSignal, startedAt?: number,
+): Promise<unknown> {
+  if (!dbClient) throw new Error(DB_CREDENTIALS_REQUIRED);
+  return dbClient(method, path, effect, body, signal, startedAt);
+}
 
 type JsonObject = Record<string, unknown>;
 const isObject = (value: unknown): value is JsonObject =>
@@ -299,6 +314,129 @@ const TOOLS = [
         },
       },
       required: ["schema", "table", "columns"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "oc_docs_search",
+    ...titled("Search OriginChainDB docs", READS),
+    description:
+      "Search official OriginChainDB documentation pages and AI-readable LLM corpora on https://originchaindb.com without database credentials. Ranks matching guides, references, architecture blueprints, migration pages and HTTP endpoints by title, endpoint, terms and URL path tokens, returning each hit's `slug` (pass directly to `oc_docs_read`), `title`, `url`, `markdown_url`, optional `endpoint` and `modality`. Works offline via a built-in curated handbook fallback when live index fetching is unavailable.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: {
+          type: "string",
+          description: "Search query: feature keywords, SQL/openCypher/Elasticsearch syntax, topic or HTTP endpoint (for example \"hnsw recall\", \"hybrid graphrag\" or \"POST /v1/embeddings\").",
+        },
+        modality: {
+          type: "string",
+          enum: [...DOCS_MODALITIES],
+          description: "Optional documentation modality filter. Default \"all\".",
+        },
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 25,
+          description: "Maximum number of ranked documentation hits to return (1 to 25). Default 8.",
+        },
+      },
+      required: ["query"],
+      additionalProperties: false,
+    },
+    outputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Normalized search query." },
+        modality: { type: "string", description: "Applied modality filter." },
+        source: {
+          type: "string",
+          enum: ["live", "fallback"],
+          description: "Whether results came from the cached live https://originchaindb.com index or the built-in offline fallback.",
+        },
+        hits: {
+          type: "array",
+          description: "Ranked documentation hits, best match first.",
+          items: {
+            type: "object",
+            properties: {
+              slug: { type: "string", description: "Exact documentation slug or corpus name to pass as `path_or_corpus` to `oc_docs_read`." },
+              title: { type: "string", description: "Documentation page or corpus title." },
+              url: { type: "string", description: "Canonical https://originchaindb.com URL." },
+              markdown_url: { type: "string", description: "Direct Markdown or plain-text URL on https://originchaindb.com." },
+              endpoint: { type: "string", description: "HTTP method and route when the page documents an API endpoint." },
+              modality: { type: "string", description: "Classified documentation modality." },
+            },
+            required: ["slug", "title", "url", "markdown_url", "modality"],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ["query", "modality", "source", "hits"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "oc_docs_read",
+    ...titled("Read OriginChainDB doc", READS),
+    description:
+      `Read an official OriginChainDB documentation page as Markdown (with automatic HTML-to-text fallback when a raw .md file returns 404) or read one of the 9 official LLM corpora (${OFFICIAL_LLM_CORPORA.join(", ")}) from https://originchaindb.com without database credentials. Requests are strictly pinned to https://originchaindb.com without redirects or credential headers.`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        path_or_corpus: {
+          type: "string",
+          description:
+            `Documentation slug or path from oc_docs_search (for example "blueprints/realtime-fraud-detection", "/docs/vector/hnsw" or "elasticsearch/features/queries/match"), or one of the 9 official LLM corpus names (${OFFICIAL_LLM_CORPORA.join(", ")}).`,
+        },
+        max_chars: {
+          type: "integer",
+          minimum: 1000,
+          maximum: 120000,
+          description: "Maximum characters of documentation content to return (1000 to 120000). Default 40000.",
+        },
+        section_query: {
+          type: "string",
+          description: "Optional heading or section filter to extract matching sections before applying `max_chars`.",
+        },
+      },
+      required: ["path_or_corpus"],
+      additionalProperties: false,
+    },
+    outputSchema: {
+      type: "object",
+      properties: {
+        path_or_corpus: { type: "string", description: "Normalized documentation slug or official corpus filename." },
+        title: { type: "string", description: "Document or corpus title." },
+        url: { type: "string", description: "Canonical https://originchaindb.com URL." },
+        markdown_url: { type: "string", description: "Target Markdown or .txt URL on https://originchaindb.com." },
+        fetched_url: { type: "string", description: "Pinned https://originchaindb.com URL that served the content." },
+        format: {
+          type: "string",
+          enum: ["markdown", "html_fallback", "llms_txt"],
+          description: "Source format served: raw Markdown, HTML converted to Markdown text, or an llms*.txt corpus.",
+        },
+        truncated: { type: "boolean", description: "True when content exceeded `max_chars` and was truncated." },
+        total_chars: { type: "integer", description: "Character length after optional `section_query` filtering, before truncation." },
+        headings: {
+          type: "array",
+          items: { type: "string" },
+          description: "Markdown headings discovered in the document.",
+        },
+        content: { type: "string", description: "Documentation text (at most `max_chars` characters)." },
+      },
+      required: [
+        "path_or_corpus",
+        "title",
+        "url",
+        "markdown_url",
+        "fetched_url",
+        "format",
+        "truncated",
+        "total_chars",
+        "headings",
+        "content",
+      ],
       additionalProperties: false,
     },
   },
@@ -597,6 +735,40 @@ server.setRequestHandler(CallToolRequestSchema, async (req, extra) => {
         const described = await callDescribeSchema({ schema: args.schema, table: args.table }, extra.signal);
         return asResult(described, described);
       }
+      case "oc_docs_search": {
+        if (typeof args.query !== "string" || args.query.trim() === "")
+          throw new Error("`query` must be a non-empty string");
+        if (args.modality !== undefined && (typeof args.modality !== "string" || !(DOCS_MODALITIES as readonly string[]).includes(args.modality)))
+          throw new Error(`\`modality\` must be one of: ${DOCS_MODALITIES.join(", ")}`);
+        let limit: number | undefined;
+        if (args.limit !== undefined && args.limit !== null) {
+          if (typeof args.limit !== "number" || !Number.isSafeInteger(args.limit) || args.limit < 1 || args.limit > 25)
+            throw new Error("`limit` must be an integer from 1 to 25");
+          limit = args.limit;
+        }
+        const payload = await searchOriginChainDbDocs(
+          { query: args.query, modality: args.modality as DocsModalityFilter | undefined, limit },
+          extra.signal,
+        );
+        return asResult(payload, payload);
+      }
+      case "oc_docs_read": {
+        if (typeof args.path_or_corpus !== "string" || args.path_or_corpus === "")
+          throw new Error("`path_or_corpus` must be a non-empty string");
+        let maxChars: number | undefined;
+        if (args.max_chars !== undefined && args.max_chars !== null) {
+          if (typeof args.max_chars !== "number" || !Number.isSafeInteger(args.max_chars) || args.max_chars < 1000 || args.max_chars > 120000)
+            throw new Error("`max_chars` must be an integer from 1000 to 120000");
+          maxChars = args.max_chars;
+        }
+        if (args.section_query !== undefined && typeof args.section_query !== "string")
+          throw new Error("`section_query` must be a string");
+        const payload = await readOriginChainDbDoc(
+          { path_or_corpus: args.path_or_corpus, max_chars: maxChars, section_query: args.section_query },
+          extra.signal,
+        );
+        return asResult(payload, payload);
+      }
       default:
         throw new Error(`Unknown tool: ${name}`);
     }
@@ -649,7 +821,9 @@ async function main() {
   const transport = new StdioServerTransport();
   await server.connect(transport);
   process.stderr.write(
-    `[originchain-mcp] ready; request timeout=${config.timeoutMs}ms; oc_sql ${config.sqlReadOnly ? 'is read-only' : 'can write'}\n`,
+    config.url === undefined
+      ? `[originchain-mcp] ready; docs-only mode (OC_URL and OC_TOKEN unset); request timeout=${config.timeoutMs}ms\n`
+      : `[originchain-mcp] ready; request timeout=${config.timeoutMs}ms; oc_sql ${config.sqlReadOnly ? 'is read-only' : 'can write'}\n`,
   );
 }
 

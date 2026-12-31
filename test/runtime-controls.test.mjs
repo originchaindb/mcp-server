@@ -163,13 +163,13 @@ for (const [label, settings, expected] of [
 
 test('explicit insecure HTTP opt-in permits startup for a remote address without connecting', { timeout }, async t => {
   const { client } = await connect(t, 'http://example.com/v1', { OC_ALLOW_INSECURE_HTTP: 'true' });
-  assert.equal((await client.listTools()).tools.length, 6);
+  assert.equal((await client.listTools()).tools.length, 8);
 });
 
 for (const url of ['http://localhost:8123/v1/', 'http://[::1]:8123/v1']) {
   test(`loopback address ${url} permits startup without an insecure opt-in`, { timeout }, async t => {
     const { client } = await connect(t, url);
-    assert.equal((await client.listTools()).tools.length, 6);
+    assert.equal((await client.listTools()).tools.length, 8);
   });
 }
 
