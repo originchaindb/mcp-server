@@ -99,8 +99,16 @@ test('every argument of every tool reaches the engine under a name it reads', { 
     oc_list_schemas: {},
     oc_describe_schema: { schema: 'default', table: 'docs' },
   };
-  // A new tool or argument must be added to `calls`, so it cannot skip this check.
+  const docsSchemaProps = {
+    oc_docs_search: ['limit', 'modality', 'query'],
+    oc_docs_read: ['max_chars', 'path_or_corpus', 'section_query'],
+  };
+  // A new database engine tool or argument must be added to `calls`, so it cannot skip this check.
   for (const tool of (await client.listTools()).tools) {
+    if (tool.name in docsSchemaProps) {
+      assert.deepEqual(Object.keys(tool.inputSchema.properties).sort(), docsSchemaProps[tool.name], tool.name);
+      continue;
+    }
     assert.deepEqual(Object.keys(calls[tool.name] ?? {}).sort(), Object.keys(tool.inputSchema.properties).sort(), tool.name);
     const result = await client.callTool({ name: tool.name, arguments: calls[tool.name] });
     assert.notEqual(result.isError, true, `${tool.name}: ${JSON.stringify(result.content)}`);

@@ -79,7 +79,10 @@ const CALLS = [
 
 test('every tool declares an object outputSchema that compiles', { timeout }, async t => {
   const { tools } = await connect(t);
-  assert.deepEqual(Object.keys(tools).sort(), ['oc_cypher', 'oc_describe_schema', 'oc_fts_search', 'oc_list_schemas', 'oc_sql', 'oc_vector_topk']);
+  assert.deepEqual(Object.keys(tools).sort(), [
+    'oc_cypher', 'oc_describe_schema', 'oc_docs_read', 'oc_docs_search',
+    'oc_fts_search', 'oc_list_schemas', 'oc_sql', 'oc_vector_topk',
+  ]);
   for (const tool of Object.values(tools)) {
     assert.equal(tool.outputSchema?.type, 'object', tool.name);
     assert.equal(typeof validatorFor(tool.outputSchema), 'function', tool.name);
@@ -123,6 +126,8 @@ test('control: each outputSchema rejects a result of the wrong shape', { timeout
     ['oc_vector_topk', { hits: [{ id: 'd1', score: 'high' }] }],
     ['oc_list_schemas', { schemas: [1] }],
     ['oc_list_schemas', { schemas: ['a'], extra: true }],
+    ['oc_docs_search', { query: 'hnsw', modality: 'vector', source: 'live', hits: 'not-an-array' }],
+    ['oc_docs_read', { path_or_corpus: 'vector/hnsw', content: 42 }],
   ]) {
     assert.equal(validatorFor(tools[name].outputSchema)(wrong), false, `${name} accepted ${JSON.stringify(wrong)}`);
   }

@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { Config } from './config.js';
+import type { DatabaseConfig } from './config.js';
 import { parseJsonExact } from './json.js';
 
 /**
@@ -112,7 +112,7 @@ export function isReadOnlySql(sql: string): boolean {
  * needs two requests passes the time it began as `startedAt` to both, so they share it.
  * Every request goes to OC_URL exactly as configured, with the door path appended.
  */
-export function createHttpClient(config: Config) {
+export function createHttpClient(config: DatabaseConfig) {
   const base = config.url;
   return async function ocFetch(
     method: 'GET' | 'POST', path: string, effect: Effect, body?: unknown, signal?: AbortSignal,

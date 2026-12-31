@@ -1,4 +1,4 @@
-export interface Config {
+export interface DatabaseConfig {
   /** The database's address (OC_URL), used as given; door paths such as `/sql` are appended. */
   url: string;
   token: string;
@@ -7,28 +7,51 @@ export interface Config {
   sqlReadOnly: boolean;
 }
 
+export interface DocsOnlyConfig {
+  url: undefined;
+  token: undefined;
+  timeoutMs: number;
+  sqlReadOnly: boolean;
+}
+
+export type Config = DatabaseConfig | DocsOnlyConfig;
+
 const REPLACEMENT = "set OC_URL to your database's address from Connect";
 
 /**
  * Validate connection settings before accepting MCP requests. Never echo secrets
  * or the configured address.
  *
- * The connection is exactly two values: OC_URL (opaque: never built, edited or
- * parsed here; door paths are appended) and OC_TOKEN (sent unchanged as
- * `Authorization: Bearer`). Every earlier connection setting is refused, even
- * alongside them, so a configuration never runs on something it does not say.
+ * Database access uses two values: OC_URL (opaque: never built, edited or parsed
+ * here; door paths are appended) and OC_TOKEN (sent unchanged as
+ * `Authorization: Bearer`). When neither OC_URL nor OC_TOKEN is supplied, the
+ * server starts in zero-credential documentation mode so `oc_docs_search` and
+ * `oc_docs_read` work locally without database credentials; supplying only one of
+ * the two still fails at startup so a partial database configuration is caught.
+ * Every earlier connection setting is refused, even alongside them, so a
+ * configuration never runs on something it does not say.
  */
 export function readConfig(env: NodeJS.ProcessEnv): Config {
   rejectRetiredAddress(env);
   rejectRetiredIdentity(env);
-  const token = readToken(env);
-  const url = readUrl(env);
+  const hasUrl = (env.OC_URL ?? '') !== '';
+  const hasToken = (env.OC_TOKEN ?? '') !== '';
+  let token: string | undefined;
+  let url: string | undefined;
+  if (hasUrl || hasToken) {
+    token = readToken(env);
+    url = readUrl(env);
+  }
   const rawTimeout = env.OC_MCP_TIMEOUT_MS ?? '60000';
   const timeoutMs = Number(rawTimeout);
   if (!/^[1-9]\d*$/.test(rawTimeout) || !Number.isSafeInteger(timeoutMs) || timeoutMs > 2147483647) {
     throw new Error('OC_MCP_TIMEOUT_MS must be an integer from 1 to 2147483647');
   }
-  return { url, token, timeoutMs, sqlReadOnly: readReadOnly(env) };
+  const sqlReadOnly = readReadOnly(env);
+  if (url === undefined || token === undefined) {
+    return { url: undefined, token: undefined, timeoutMs, sqlReadOnly };
+  }
+  return { url, token, timeoutMs, sqlReadOnly };
 }
 
 /**
