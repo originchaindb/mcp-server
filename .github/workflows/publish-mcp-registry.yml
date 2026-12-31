@@ -1,0 +1,64 @@
+name: Publish server.json to Official MCP Registry
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-official-registry-publish
+  cancel-in-progress: false
+
+jobs:
+  publish-registry:
+    name: Publish io.github.originchaindb/mcp-server via GitHub OIDC
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production-npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+      - name: Verify server.json matches package.json and registry schema
+        run: |
+          npm ci
+          npm run check:server-json -- --live
+      - name: Install and verify pinned mcp-publisher v1.8.63
+        run: |
+          set -euo pipefail
+          version="v1.8.63"
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          expected_sha="f941fe70294f400d98705b584c889d68172409eca22b392cc1e0a59eaf2ae043"
+          base="https://github.com/modelcontextprotocol/registry/releases/download/${version}"
+          curl --fail --location --silent --show-error --output "$RUNNER_TEMP/$archive" "$base/$archive"
+          echo "${expected_sha}  $RUNNER_TEMP/$archive" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" mcp-publisher
+          chmod 0755 "$RUNNER_TEMP/mcp-publisher"
+          "$RUNNER_TEMP/mcp-publisher" validate server.json
+      - name: Authenticate via GitHub OIDC and publish to Official MCP Registry
+        run: |
+          set -euo pipefail
+          trap '"$RUNNER_TEMP/mcp-publisher" logout || true' EXIT
+          "$RUNNER_TEMP/mcp-publisher" wait-for-npm
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish --skip-existing server.json
+      - name: Verify server entry is live on registry.modelcontextprotocol.io
+        run: |
+          set -euo pipefail
+          version="$(node -p "JSON.parse(require('fs').readFileSync('package.json','utf8')).version")"
+          curl --fail --silent --show-error "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.originchaindb/mcp-server" > "$RUNNER_TEMP/registry-search.json"
+          node -e '
+            const fs = require("fs");
+            const data = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            const text = JSON.stringify(data);
+            if (!text.includes("io.github.originchaindb/mcp-server") || !text.includes(process.argv[2])) {
+              console.error("Registry search response did not list expected server/version:", text.slice(0, 1000));
+              process.exit(1);
+            }
+            console.log("Verified io.github.originchaindb/mcp-server@" + process.argv[2] + " live on registry.modelcontextprotocol.io");
+          ' "$RUNNER_TEMP/registry-search.json" "$version"
