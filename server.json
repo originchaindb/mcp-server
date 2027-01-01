@@ -3,6 +3,7 @@
   "name": "io.github.originchaindb/mcp-server",
   "title": "OriginChainDB",
   "description": "SQL, graph, vector, full-text search, and live docs tools for an OriginChainDB database.",
+  "websiteUrl": "https://originchaindb.com/integrations/mcp",
   "repository": {
     "url": "https://github.com/originchaindb/mcp-server",
     "source": "github",
@@ -38,7 +39,10 @@
           "description": "Set to true to make the SQL tool read-only: it then forwards only a single plain SELECT.",
           "isRequired": false,
           "format": "boolean",
-          "choices": ["true", "false"]
+          "choices": [
+            "true",
+            "false"
+          ]
         }
       ]
     }
