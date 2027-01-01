@@ -1,5 +1,7 @@
 # OriginChainDB MCP server
 
+[![OriginChainDB MCP server on Glama](https://glama.ai/mcp/servers/originchaindb/mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/originchaindb/mcp-server)
+
 Connect an MCP host to an OriginChainDB database and official OriginChainDB
 documentation through eight tools: SQL, read-only graph queries, vector search,
 full-text search, schema discovery, one table's columns and types,
