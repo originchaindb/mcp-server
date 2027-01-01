@@ -592,6 +592,13 @@ Report problems with the package version, Node.js version, tool name, and a
 redacted error at [GitHub issues](https://github.com/originchaindb/mcp-server/issues).
 Do not include tokens or private query results.
 
+## Architecture guides and interactive tools
+
+- [MCP database architecture: giving coding and workflow agents scoped SQL, search and graph tools](https://blogs.originchaindb.com/mcp-database-architecture-for-ai-agents/)
+- [Architecting hybrid RAG: combining BM25, HNSW vectors, SQL filters and Cypher graphs](https://blogs.originchaindb.com/hybrid-bm25-vector-sql-and-graph-rag-architecture/)
+- [Guides and interactive architecture simulators](https://blogs.originchaindb.com/guides-and-simulators/)
+- [Multi-Modal Browser Playground](https://originchaindb.com/playground/?preset=mcp-agent&src=github-mcp-server)
+
 ## License
 
 [MIT](LICENSE).
